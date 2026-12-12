@@ -15,6 +15,7 @@ import { usePostShift } from '@/hooks/usePayments';
 import { useAuth } from '@/hooks/useAuth';
 import { useOwnFacilityProfile } from '@/hooks/useProfile';
 import NearbyInvitePanel from '@/features/booking/NearbyInvitePanel';
+import { errorMessage } from '@/features/booking/bookingUtils';
 import {
   calculateFacilityFee,
   calculateFacilityTotal,
@@ -155,7 +156,8 @@ function PostShift() {
       inviteSpecialty,
     });
     if (error || !shiftId) {
-      setSubmitError(error?.message ?? 'Could not post the job. Please try again.');
+      // Before the database update is applied, this says so in plain words.
+      setSubmitError(errorMessage(error, 'Could not post the job. Please try again.'));
       return;
     }
     navigate('/facility/shifts');

@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { openPaystackPopup } from '@/lib/paystack';
 import { calculateFacilityTotal } from '@/utils/money';
+import { confirmPayment } from '@/hooks/usePayments';
 
 // Data access for availability-first booking (migration 044): the user's private
 // map point, the nearby search, booking requests and the professional's booking
@@ -336,21 +337,8 @@ export function useBookingActions() {
           setBusy(false);
           resolve(result);
         };
-        const confirm = async (reference, simulate) => {
-          const { data, error } = await supabase.functions.invoke('verify-payment', {
-            body: { reference, bookingRequestId: request.id, simulate },
-          });
-          if (error) {
-            return { error };
-          }
-          if (data?.simulationDisabled) {
-            return { simulationDisabled: true };
-          }
-          if (!data?.success) {
-            return { error: new Error(data?.error ?? 'Payment could not be verified.') };
-          }
-          return { shiftId: data.shiftId };
-        };
+        const confirm = (reference, simulate) =>
+          confirmPayment({ reference, bookingRequestId: request.id, simulate });
 
         (async () => {
           const simulated = await confirm(`SIMULATED-locumii-${crypto.randomUUID()}`, true);
@@ -364,18 +352,8 @@ export function useBookingActions() {
               email,
               amountKobo: calculateFacilityTotal(request.pay_rate_naira),
               reference,
-              onSuccess: async (response) => {
-                const result = await confirm(response?.reference ?? reference, false);
-                finish(
-                  result.error
-                    ? {
-                        error: new Error(
-                          `${result.error.message} If you were charged, contact support before trying again.`
-                        ),
-                      }
-                    : result
-                );
-              },
+              // The server's message already says whether the payment was refunded.
+              onSuccess: async (response) => finish(await confirm(response?.reference ?? reference, false)),
               onClose: () => finish({ error: new Error('Payment cancelled. The shift is not secured yet.') }),
             });
           } catch (caught) {

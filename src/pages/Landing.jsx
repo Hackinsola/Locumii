@@ -360,7 +360,7 @@ function PricingSection() {
               { label: 'Shift pay you set', value: shiftPay },
               { label: `Locumii fee (${facilityPercent}%)`, value: formatNaira(calculateFacilityFee(PRICING_EXAMPLE_KOBO)) },
             ]}
-            total={{ label: 'You pay when you post', value: formatNaira(calculateFacilityTotal(PRICING_EXAMPLE_KOBO)) }}
+            total={{ label: 'You pay when you accept someone', value: formatNaira(calculateFacilityTotal(PRICING_EXAMPLE_KOBO)) }}
             note="Held by Locumii until both sides confirm. Cancel before anyone is booked and it comes back, minus Paystack's processing fee."
           />
         </Reveal>
@@ -398,7 +398,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Is my payment protected?',
-    a: 'Yes. Facilities pay the shift rate plus Locumii’s 10% fee upfront the moment a shift goes live, and Locumii holds it. The money is only released to the professional after both parties confirm the shift was completed — so no one ever pays for work that did not happen.',
+    a: 'Yes. Posting a shift is free. When a facility accepts a professional, it pays the shift rate plus Locumii’s 10% fee, and Locumii holds it. The money is only released to the professional after both parties confirm the shift was completed — so no one ever pays for work that did not happen.',
   },
   {
     q: 'How much does Locumii charge?',
@@ -691,7 +691,7 @@ function Landing() {
                 Every bidder is admin-verified, with licences and ratings on their profile.
               </ValueCard>
               <ValueCard icon={Lock} title="Escrow protection">
-                Pay the shift plus a 10% fee upfront; funds release only after both sides confirm completion.
+                Post for free, pay the shift plus a 10% fee when you accept someone; funds release only after both sides confirm completion.
               </ValueCard>
               <ValueCard icon={Star} title="No more no-shows">
                 Check-in and dual confirmation keep every shift accountable.
@@ -718,7 +718,7 @@ function Landing() {
             {
               number: '02',
               title: 'Post or bid on shifts',
-              body: 'Facilities post and pay into escrow; professionals browse and bid in a single tap.',
+              body: 'Facilities post for free and pay into escrow when they accept someone; professionals browse and bid in a single tap.',
             },
             {
               number: '03',

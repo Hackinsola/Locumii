@@ -7,9 +7,8 @@ const SHIFT_SELECT =
   'id, facility_id, role_required, start_time, end_time, pay_rate_naira, requirements, city, status, facility_profiles ( facility_name, address, avg_rating )';
 const PAGE_SIZE = 20;
 
-// Shift creation now goes through the verify-payment Edge Function (see
-// usePostPaidShift in hooks/usePayments.js), which only creates a shift after a
-// Paystack charge is verified server-side. The old client-side useCreateShift was
+// Shift creation goes through the post_shift RPC (usePostShift in
+// hooks/usePayments.js). Posting is free; the facility pays when it accepts someone. The old client-side useCreateShift was
 // removed when payment-gating was added (Feature-specs/09-payments.md).
 
 // Browses open shifts (RLS exposes status='open' to any authenticated user),
@@ -112,6 +111,29 @@ export function useCancelShift() {
   return { cancelShift, loading, error };
 }
 
+// The facility's own payment details for one of its shifts: whether it has been
+// paid (paystack_reference) and the fee fixed at posting. Kept out of SHIFT_SELECT
+// so professionals' views never read the payment reference.
+export function useShiftPaymentInfo(shiftId) {
+  const [info, setInfo] = useState(null);
+
+  const fetchInfo = useCallback(async () => {
+    const { data } = await selectWithFallback(
+      (select) => supabase.from('shifts').select(select).eq('id', shiftId).maybeSingle(),
+      'pay_rate_naira, facility_fee_naira, paystack_reference',
+      'facility_fee_naira'
+    );
+    setInfo(data ?? null);
+  }, [shiftId]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchInfo();
+  }, [fetchInfo]);
+
+  return { info, refetch: fetchInfo };
+}
+
 // Lists the current facility's own shifts (any status), newest first.
 export function useFacilityShifts() {
   const facilityId = useAuthStore((state) => state.userId);
@@ -129,7 +151,7 @@ export function useFacilityShifts() {
             .eq('facility_id', facilityId)
             .order('start_time', { ascending: false })
             .range(0, PAGE_SIZE - 1),
-        'id, role_required, start_time, end_time, pay_rate_naira, facility_fee_naira, city, status',
+        'id, role_required, start_time, end_time, pay_rate_naira, facility_fee_naira, city, status, paystack_reference',
         'facility_fee_naira'
       );
       if (fetchError) {

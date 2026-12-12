@@ -117,7 +117,7 @@ function MyShifts() {
         title="Cancel this job?"
         message={
           pendingCancel
-            ? `${pendingCancel.role_required} on ${formatShiftRange(pendingCancel.start_time, pendingCancel.end_time)} will be cancelled and removed from the feed. You'll be refunded what you paid, minus Paystack's fees.`
+            ? `${pendingCancel.role_required} on ${formatShiftRange(pendingCancel.start_time, pendingCancel.end_time)} will be cancelled and removed from the feed.${pendingCancel.paystack_reference && !pendingCancel.paystack_reference.startsWith('SIMULATED-') ? " You'll be refunded what you paid, minus Paystack's fees." : ' Nothing was charged for it.'}`
             : ''
         }
         confirmLabel="Cancel job"

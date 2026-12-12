@@ -164,3 +164,11 @@ Update this file after every meaningful implementation change.
 - Fixed: after paying, the hospital now lands on "You are booked" instead of a blank request form.
 - Fixed: the professional saw "Accepted · pay now"; it now reads "Accepted · awaiting payment".
 - Checked every booking screen in a phone-sized test browser against a fake backend.
+
+### 2026-12-12: Pay after someone accepts (availability-first, migration 045)
+- Decision (Abdulhafiz, 2026-12-12): hospitals no longer pay when they post. Posting is free (post_shift RPC, verified facilities only, at most 20 unfilled jobs). The hospital pays shift + 10% through Paystack when it accepts an applicant ("Accept and pay").
+- verify-payment: new bidId path checks the charge against the rate and fee fixed at posting, then fulfil_bid_payment accepts the bid and fills the shift. The old paid-post path is removed. If a charge is verified but the booking can't be made, the charge is refunded in full automatically (bids and Nearby requests).
+- accept_bid refuses unpaid shifts; shifts paid at posting before this change still accept directly. One Paystack reference can book only one shift (unique index).
+- cancel-shift skips the refund for unpaid and test-mode shifts.
+- Tests: database flow 62/62; Post a shift → Accept and pay checked in a phone-sized test browser.
+- Deploy order: run locumii-database-update-043-045.sql, then deploy verify-payment, cancel-shift and release-payment, then merge the frontend straight after (the new verify-payment no longer accepts the old paid post).

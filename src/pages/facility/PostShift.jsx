@@ -11,10 +11,9 @@ import ConfirmModal from '@/components/ui/ConfirmModal';
 import FeeBreakdown from '@/components/payments/FeeBreakdown';
 import PageContainer from '@/components/layout/PageContainer';
 import HeaderBand from '@/components/layout/HeaderBand';
-import { usePostPaidShift } from '@/hooks/usePayments';
+import { usePostShift } from '@/hooks/usePayments';
 import { useAuth } from '@/hooks/useAuth';
 import { useOwnFacilityProfile } from '@/hooks/useProfile';
-import { openPaystackPopup } from '@/lib/paystack';
 import NearbyInvitePanel from '@/features/booking/NearbyInvitePanel';
 import {
   calculateFacilityFee,
@@ -65,8 +64,8 @@ const TIME_PRESETS = [
 
 function PostShift() {
   const navigate = useNavigate();
-  const { postPaidShift, loading: paying } = usePostPaidShift();
-  const { email, userId } = useAuth();
+  const { postShift, loading: posting } = usePostShift();
+  const { userId } = useAuth();
   // The job's location is the facility's own location (set at onboarding) — it is
   // not chosen per job.
   const { profile: facilityProfile } = useOwnFacilityProfile(userId);
@@ -105,7 +104,8 @@ function PostShift() {
   }, [form.date, form.start, form.end, form.hourlyRate]);
 
   // Two-sided fee: the facility pays the shift pay + 10%; the professional gets the
-  // shift pay − 10% at payout. verify-payment checks the same numbers server-side.
+  // shift pay − 10% at payout. Nothing is charged at posting: the facility pays
+  // this total when it accepts someone (verify-payment checks it then).
   const facilityFeeKobo = calculateFacilityFee(totalKobo);
   const chargeKobo = calculateFacilityTotal(totalKobo);
   const professionalNetKobo = calculateNet(totalKobo);
@@ -141,60 +141,24 @@ function PostShift() {
     setShowSummary(true);
   }
 
-  async function finalisePostedShift(reference, draft) {
-    const { shiftId, error } = await postPaidShift({ reference, shift: draft, inviteSpecialty });
+  async function handleConfirmPost() {
+    setShowSummary(false);
+    setSubmitError(null);
+    const { shiftId, error } = await postShift({
+      shift: {
+        roleRequired: form.roleRequired.trim(),
+        startTime: combine(form.date, form.start).toISOString(),
+        endTime: combine(form.date, form.end).toISOString(),
+        payRateKobo: totalKobo,
+        requirements: form.requirements.trim(),
+      },
+      inviteSpecialty,
+    });
     if (error || !shiftId) {
-      setSubmitError(
-        error?.message ??
-          'We could not confirm your payment. If you were charged, contact support before retrying.'
-      );
+      setSubmitError(error?.message ?? 'Could not post the job. Please try again.');
       return;
     }
     navigate('/facility/shifts');
-  }
-
-  async function handleConfirmPay() {
-    setShowSummary(false);
-    setSubmitError(null);
-    const draft = {
-      roleRequired: form.roleRequired.trim(),
-      startTime: combine(form.date, form.start).toISOString(),
-      endTime: combine(form.date, form.end).toISOString(),
-      payRateKobo: totalKobo,
-      requirements: form.requirements.trim(),
-      city: facilityCity,
-    };
-
-    // Test mode first: while the server's PAYMENTS_SIMULATE flag is on, this posts
-    // the job immediately without charging. Once payments go live (flag removed),
-    // the server declines simulation and we fall through to the real Paystack popup.
-    const { shiftId, simulationDisabled, error: simulateError } = await postPaidShift({
-      reference: `SIMULATED-locumii-${crypto.randomUUID()}`,
-      shift: draft,
-      simulate: true,
-      inviteSpecialty,
-    });
-    if (shiftId) {
-      navigate('/facility/shifts');
-      return;
-    }
-    if (!simulationDisabled) {
-      setSubmitError(simulateError?.message ?? 'Could not post the job. Please try again.');
-      return;
-    }
-
-    const reference = `locumii-${crypto.randomUUID()}`;
-    try {
-      openPaystackPopup({
-        email,
-        amountKobo: chargeKobo,
-        reference,
-        onSuccess: (response) => finalisePostedShift(response?.reference ?? reference, draft),
-        onClose: () => setSubmitError('Payment cancelled — your job was not posted.'),
-      });
-    } catch (caught) {
-      setSubmitError(caught.message ?? 'Could not open the payment window.');
-    }
   }
 
   return (
@@ -203,7 +167,7 @@ function PostShift() {
         <HeaderBand
           aside="Post a shift"
           title="Create a new job"
-          subtitle="Pay now, and we hold the money until the shift is done."
+          subtitle="Posting is free. You pay only when you accept someone."
           actions={
             <Button
               size="sm"
@@ -346,8 +310,8 @@ function PostShift() {
               {totalKobo > 0 ? (
                 <FeeBreakdown
                   rows={breakdownRows}
-                  total={{ label: 'You pay when you post', value: formatNaira(chargeKobo) }}
-                  note={`The professional receives ${formatNaira(professionalNetKobo)} after their own ${feePercent(PROFESSIONAL_FEE_RATE)}% Locumii fee. Cancel before anyone is booked and you're refunded, minus Paystack's processing fee.`}
+                  total={{ label: 'You pay when you accept someone', value: formatNaira(chargeKobo) }}
+                  note={`Nothing is charged now. The professional receives ${formatNaira(professionalNetKobo)} after their own ${feePercent(PROFESSIONAL_FEE_RATE)}% Locumii fee.`}
                 />
               ) : (
                 <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
@@ -388,38 +352,38 @@ function PostShift() {
         <div className="mx-auto flex max-w-4xl items-center gap-3">
           <div className="hidden flex-1 sm:block">
             <p className="text-xs text-muted-foreground">
-              You pay upfront via Paystack, incl. {feePercent(FACILITY_FEE_RATE)}% Locumii fee
+              Free to post. You pay this when you accept someone, incl. {feePercent(FACILITY_FEE_RATE)}% Locumii fee
             </p>
             <p className="font-mono text-base font-bold text-foreground tabular-nums">
               {formatNaira(chargeKobo)}
             </p>
           </div>
-          <Button type="button" size="lg" className="w-full sm:w-auto" onClick={handlePublish} disabled={paying}>
+          <Button type="button" size="lg" className="w-full sm:w-auto" onClick={handlePublish} disabled={posting}>
             <Rocket className="size-4" aria-hidden="true" />
-            {paying ? 'Processing…' : 'Publish job'}
-            {!paying && <ArrowRight className="size-4" aria-hidden="true" />}
+            {posting ? 'Posting…' : 'Publish job'}
+            {!posting && <ArrowRight className="size-4" aria-hidden="true" />}
           </Button>
         </div>
       </div>
 
       <ConfirmModal
         isOpen={showSummary}
-        title="Confirm payment"
+        title="Post this job?"
         message={
           totalKobo > 0
-            ? `You'll be charged ${formatNaira(chargeKobo)} now through Paystack. Locumii holds it until both sides confirm the job is done.`
+            ? `Nothing is charged now. When you accept an applicant, you pay ${formatNaira(chargeKobo)} through Paystack, and Locumii holds it until both sides confirm the job is done.`
             : ''
         }
-        confirmLabel={`Pay ${formatNaira(chargeKobo)}`}
-        busy={paying}
-        onConfirm={handleConfirmPay}
+        confirmLabel="Post job"
+        busy={posting}
+        onConfirm={handleConfirmPost}
         onCancel={() => setShowSummary(false)}
       >
         {totalKobo > 0 && (
           <FeeBreakdown
             tone="plain"
             rows={breakdownRows}
-            total={{ label: 'Total today', value: formatNaira(chargeKobo) }}
+            total={{ label: 'You pay when you accept someone', value: formatNaira(chargeKobo) }}
             note={`The professional receives ${formatNaira(professionalNetKobo)}.`}
           />
         )}

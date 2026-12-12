@@ -89,6 +89,11 @@ function NearbyRequest() {
   const selected =
     requests.find((request) => request.id === selectedId) ??
     requests.find((request) => ['requested', 'accepted'].includes(effectiveStatus(request, now))) ??
+    // A paid booking for a shift that has not ended yet stays on screen, so the
+    // hospital sees "You are booked" and the phone number after paying.
+    requests.find(
+      (request) => effectiveStatus(request, now) === 'paid' && new Date(request.end_time).getTime() > now,
+    ) ??
     null;
   const status = effectiveStatus(selected, now);
   const showForm = !selected || (askAgain && !['requested', 'accepted'].includes(status));
@@ -146,6 +151,7 @@ function NearbyRequest() {
 
   async function handlePay() {
     setActionError(null);
+    setSelectedId(selected.id);
     const result = await pay(selected);
     if (result.error) {
       setActionError(errorMessage(result.error, 'Payment could not be completed.'));

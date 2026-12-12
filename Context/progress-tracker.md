@@ -158,3 +158,9 @@ Update this file after every meaningful implementation change.
   - **Already satisfied (verified):** generic login error below the form (not an alert); ForgotPassword shows the same "if an account exists…" confirmation regardless of whether the email exists; auth pages gated from signed-in users via `PublicOnlyRoute`.
   - **One change made:** tightened the register phone validation from `/^\+?\d{10,14}$/` to a Nigerian-format check (`0[789]\d{9}` or `+234[789]\d{9}`) in `src/pages/auth/Register.jsx`, per the spec's "Nigerian format" requirement and code-standards "validate external input." `vite build` + lint clean; INV-05 (`service_role` absent from `src/`) re-verified.
 - **Lint vs. fetch-on-mount:** the `react-hooks/set-state-in-effect` rule (eslint-plugin-react-hooks v7) errors on the architecture's prescribed "hooks own data fetching" pattern (a `useEffect` that calls a fetch which `setState`s). `usePendingCredentials` uses a one-line `// eslint-disable-next-line react-hooks/set-state-in-effect` for the mount fetch. Future list hooks (`useShifts`, `useBids`, …) will need the same. If this proliferates, consider setting that rule to `warn`/`off` in `eslint.config.js` project-wide — a deliberate config decision for the user, not done unilaterally.
+### 2026-12-12: Booking flow test and three fixes (availability-first)
+- Ran the whole nearby booking flow on a test database (all migrations 001–044): 43 of 43 checks pass.
+- Fixed: a late accept after the 2-hour window now returns 'expired' instead of raising, so the expiry is saved. The professional's Requests page explains it.
+- Fixed: after paying, the hospital now lands on "You are booked" instead of a blank request form.
+- Fixed: the professional saw "Accepted · pay now"; it now reads "Accepted · awaiting payment".
+- Checked every booking screen in a phone-sized test browser against a fake backend.

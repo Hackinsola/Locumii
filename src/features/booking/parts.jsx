@@ -296,11 +296,15 @@ export function LiveProCard({ person, requestTo, freeLabel, hasOpenRequest = fal
 }
 
 // Small status pill for a booking request.
-export function RequestStatusPill({ status }) {
+// The professional sees the accepted state as waiting on the hospital, not as "pay now".
+export function RequestStatusPill({ status, viewer = 'facility' }) {
   const styles = {
     new: ['New', 'border border-brand-accent/30 bg-brand-accent-light text-foreground'],
     requested: ['Waiting for answer', 'border border-brand-accent/30 bg-brand-accent-light text-foreground'],
-    accepted: ['Accepted · pay now', 'bg-primary text-primary-foreground'],
+    accepted: [
+      viewer === 'professional' ? 'Accepted · awaiting payment' : 'Accepted · pay now',
+      'bg-primary text-primary-foreground',
+    ],
     paid: ['Secured', 'bg-primary-ink text-white'],
     declined: ['Declined', 'bg-muted text-muted-foreground'],
     cancelled: ['Cancelled', 'bg-muted text-muted-foreground'],

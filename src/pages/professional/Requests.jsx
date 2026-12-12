@@ -43,8 +43,10 @@ function Requests() {
 
   async function answer(id, accept) {
     setActionError((prev) => ({ ...prev, [id]: null }));
-    const { error: respondError } = await respond(id, accept);
-    if (respondError) {
+    const { data: outcome, error: respondError } = await respond(id, accept);
+    if (outcome === 'expired') {
+      setActionError((prev) => ({ ...prev, [id]: 'This request has expired, so the hospital may ask someone else.' }));
+    } else if (respondError) {
       setActionError((prev) => ({ ...prev, [id]: errorMessage(respondError, 'Could not send your answer. Please try again.') }));
     }
     await refetch();
@@ -96,7 +98,7 @@ function Requests() {
                   {request.distance_km != null && ` · ${Number(request.distance_km).toFixed(1)} km from you`}
                 </p>
               </div>
-              <RequestStatusPill status={status === 'requested' ? 'new' : status} />
+              <RequestStatusPill status={status === 'requested' ? 'new' : status} viewer="professional" />
             </div>
             <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
               <Row label="Shift">{formatShiftWindow(request.start_time, request.end_time)}</Row>
@@ -172,7 +174,7 @@ function Requests() {
                   <p className="truncate text-sm font-semibold text-foreground">{facility?.facility_name ?? 'A facility'}</p>
                   <p className="truncate text-xs text-muted-foreground">{formatShiftWindow(request.start_time, request.end_time)}</p>
                 </div>
-                <RequestStatusPill status={effectiveStatus(request, now)} />
+                <RequestStatusPill status={effectiveStatus(request, now)} viewer="professional" />
               </div>
             );
           })}

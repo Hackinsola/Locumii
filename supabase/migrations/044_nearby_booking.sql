@@ -521,7 +521,8 @@ begin
     raise exception 'Request not found';
   end if;
   if v_req.status = 'expired' then
-    raise exception 'This request has expired';
+    -- Returned rather than raised, so the expiry above is kept.
+    return 'expired';
   end if;
   if v_req.status <> 'requested' then
     raise exception 'This request has already been answered';

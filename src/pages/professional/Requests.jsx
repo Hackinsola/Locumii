@@ -126,7 +126,7 @@ function Requests() {
                     type="button"
                     disabled={busy}
                     onClick={() => answer(request.id, true)}
-                    className="h-12 flex-1 rounded-xl bg-primary text-sm font-bold text-foreground disabled:opacity-60"
+                    className="h-12 flex-1 rounded-xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                   >
                     Accept
                   </button>

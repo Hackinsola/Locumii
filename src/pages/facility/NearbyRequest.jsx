@@ -311,7 +311,7 @@ function NearbyRequest() {
             type="button"
             onClick={handlePay}
             disabled={busy}
-            className="h-[52px] rounded-xl bg-primary text-base font-bold text-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="h-[52px] rounded-xl bg-primary text-base font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {busy ? 'Opening payment…' : `Pay ${formatNaira(calculateFacilityTotal(rate))} securely`}
           </button>

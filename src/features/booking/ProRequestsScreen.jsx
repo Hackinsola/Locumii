@@ -38,7 +38,7 @@ function ProRequestsScreen() {
               <span
                 className={cn(
                   'shrink-0 rounded-lg px-2 py-1 text-xs font-semibold',
-                  isNew ? 'border border-brand-accent/30 bg-brand-accent-light text-foreground' : 'bg-primary-ink text-white'
+                  isNew ? 'border border-brand-accent/30 bg-brand-accent-light text-primary-foreground' : 'bg-primary-ink text-white'
                 )}
               >
                 {isNew ? 'New' : 'Secured'}
@@ -69,7 +69,7 @@ function ProRequestsScreen() {
                   <button
                     type="button"
                     onClick={() => setAnswers((prev) => ({ ...prev, [request.id]: 'accepted' }))}
-                    className="h-12 flex-1 rounded-xl bg-primary text-sm font-bold text-foreground"
+                    className="h-12 flex-1 rounded-xl bg-primary text-sm font-bold text-primary-foreground"
                   >
                     Accept
                   </button>

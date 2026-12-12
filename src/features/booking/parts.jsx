@@ -5,26 +5,14 @@ import { formatNaira, calculateFacilityTotal } from '@/utils/money';
 import { avatarUrl } from '@/hooks/useProfile';
 import { monthYear, SPECIALTY_LABEL } from './bookingUtils';
 import { cn } from '@/lib/utils';
+import HeaderBand from '@/components/layout/HeaderBand';
 
 // Shared pieces of the availability-first booking screens. Sizes follow the design:
 // 44px+ touch targets, 14–16px cards, the dark header band for screen titles.
 
-// Dark band at the top of a booking screen: brand line, title, one supporting line,
-// and optional children (e.g. role tabs) underneath.
-export function DarkHeader({ eyebrow = 'Locumii', aside, title, subtitle, children }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-foreground px-5 pt-5 pb-4 text-background">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-lg font-bold text-primary">{eyebrow}</span>
-        {aside && <span className="text-xs text-background/70">{aside}</span>}
-      </div>
-      <div>
-        <h1 className="text-xl leading-tight font-bold">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-background/70">{subtitle}</p>}
-      </div>
-      {children}
-    </div>
-  );
+// Dark band at the top of a booking screen (shared with the rest of the app).
+export function DarkHeader(props) {
+  return <HeaderBand {...props} />;
 }
 
 // Segmented role picker inside the dark header (Doctors / Nurses / Pharmacy / Lab).
@@ -43,8 +31,8 @@ export function RoleTabs({ tabs, value, onChange }) {
             className={cn(
               'h-11 flex-1 rounded-xl text-[13px] transition-colors',
               active
-                ? 'bg-primary font-bold text-foreground'
-                : 'border border-background/20 bg-background/10 font-medium text-background/85 hover:bg-background/15'
+                ? 'bg-brand-green font-bold text-brand-primary'
+                : 'border border-white/20 bg-white/10 font-medium text-white/85 hover:bg-white/15'
             )}
           >
             {tab.label}
@@ -189,10 +177,10 @@ export function ChipRow({ options, value, onChange, label, dark = false }) {
               'h-10 shrink-0 rounded-[10px] px-3.5 text-[13px] whitespace-nowrap transition-colors',
               active
                 ? dark
-                  ? 'bg-primary font-bold text-foreground'
+                  ? 'bg-brand-green font-bold text-brand-primary'
                   : 'bg-foreground font-bold text-background'
                 : dark
-                  ? 'border border-background/20 bg-background/10 font-medium text-background/85'
+                  ? 'border border-white/20 bg-white/10 font-medium text-white/85'
                   : 'border border-input bg-card font-medium text-muted-foreground hover:text-foreground'
             )}
           >
@@ -298,7 +286,7 @@ export function RequestStatusPill({ status }) {
   const styles = {
     new: ['New', 'border border-brand-accent/30 bg-brand-accent-light text-foreground'],
     requested: ['Waiting for answer', 'border border-brand-accent/30 bg-brand-accent-light text-foreground'],
-    accepted: ['Accepted · pay now', 'bg-primary text-foreground'],
+    accepted: ['Accepted · pay now', 'bg-primary text-primary-foreground'],
     paid: ['Secured', 'bg-primary-ink text-white'],
     declined: ['Declined', 'bg-muted text-muted-foreground'],
     cancelled: ['Cancelled', 'bg-muted text-muted-foreground'],

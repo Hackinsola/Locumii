@@ -2,7 +2,7 @@
 // Screens for Hospitals", Dec 2026). Every name, distance, rating and licence date
 // here is made up and is shown with an "Example profiles" label. Real profiles
 // replace this once the nearby search, availability and request tables exist
-// (planned migration 044 — not written yet).
+// (the real pages use migration 044; this file only feeds /preview/booking).
 //
 // Money is integer kobo, like everywhere else in the app (code-standards.md).
 

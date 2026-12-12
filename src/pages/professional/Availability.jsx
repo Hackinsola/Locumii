@@ -20,7 +20,7 @@ function SlotButton({ on, label, onClick }) {
       onClick={onClick}
       className={cn(
         'h-[42px] flex-1 rounded-[10px] text-[13px] transition-colors',
-        on ? 'bg-primary font-bold text-foreground' : 'border border-input bg-card font-medium text-muted-foreground'
+        on ? 'bg-primary font-bold text-primary-foreground' : 'border border-input bg-card font-medium text-muted-foreground'
       )}
     >
       {on ? `${label} · free` : label}

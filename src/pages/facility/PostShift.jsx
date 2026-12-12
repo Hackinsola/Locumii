@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Banknote, MapPin, Rocket, Stethoscope } from 'lucide-react';
+import { ArrowRight, Banknote, MapPin, Rocket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import SectionLabel from '@/components/ui/SectionLabel';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import FeeBreakdown from '@/components/payments/FeeBreakdown';
 import PageContainer from '@/components/layout/PageContainer';
+import HeaderBand from '@/components/layout/HeaderBand';
 import { usePostPaidShift } from '@/hooks/usePayments';
 import { useAuth } from '@/hooks/useAuth';
 import { useOwnFacilityProfile } from '@/hooks/useProfile';
@@ -199,13 +200,22 @@ function PostShift() {
   return (
     <div className="min-h-screen pb-28">
       <PageContainer>
-        <div className="flex flex-col items-center gap-1 pt-2 text-center">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-primary-ink">
-            <Stethoscope className="size-6" aria-hidden="true" />
-          </span>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">Create a new job</h1>
-          <p className="text-sm text-muted-foreground">Fill in the details to post a locum position.</p>
-        </div>
+        <HeaderBand
+          aside="Post a shift"
+          title="Create a new job"
+          subtitle="Pay now, and we hold the money until the shift is done."
+          actions={
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              onClick={() => navigate('/facility/nearby')}
+            >
+              <MapPin className="size-4" aria-hidden="true" />
+              Need someone today?
+            </Button>
+          }
+        />
 
         {/* Job details */}
         <div className="flex flex-col gap-2">

@@ -15,6 +15,20 @@ export function DarkHeader(props) {
   return <HeaderBand {...props} />;
 }
 
+// Shown instead of a booking page's content while the database update that
+// adds nearby booking (migration 044) has not been applied.
+export function SetupNotice() {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 text-sm leading-relaxed text-foreground">
+      <p className="font-bold">Nearby booking is almost ready</p>
+      <p className="mt-1 text-muted-foreground">
+        It switches on once the latest Locumii database update is applied. Everything else in the app works as
+        usual.
+      </p>
+    </div>
+  );
+}
+
 // Segmented role picker inside the dark header (Doctors / Nurses / Pharmacy / Lab).
 export function RoleTabs({ tabs, value, onChange }) {
   return (

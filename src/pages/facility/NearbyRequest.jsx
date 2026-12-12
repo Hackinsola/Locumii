@@ -6,7 +6,7 @@ import InitialsAvatar from '@/components/ui/InitialsAvatar';
 import FeeBreakdown from '@/components/payments/FeeBreakdown';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ChipRow, StatusPanel, StepProgress } from '@/features/booking/parts';
+import { ChipRow, SetupNotice, StatusPanel, StepProgress } from '@/features/booking/parts';
 import {
   ACCEPT_WINDOW_HOURS,
   DEFAULT_OFFER_KOBO,
@@ -20,6 +20,7 @@ import {
   SPECIALTY_LABEL,
   timeLeft,
   upcomingDates,
+  isNotSetUp,
 } from '@/features/booking/bookingUtils';
 import { useNow } from '@/features/booking/useNow';
 import { useBookingActions, useFacilityBookingRequests, useNearbyProfessional } from '@/hooks/useBooking';
@@ -65,8 +66,13 @@ function NearbyRequest() {
 
   const [when, setWhen] = useState(initialWhen);
   const shiftWindow = useMemo(() => slotWindow(when.date, when.slot), [when]);
-  const { person, loading: personLoading } = useNearbyProfessional(proId, shiftWindow);
-  const { requests, loading: requestsLoading, refetch } = useFacilityBookingRequests({
+  const { person, loading: personLoading, error: personError } = useNearbyProfessional(proId, shiftWindow);
+  const {
+    requests,
+    loading: requestsLoading,
+    error: requestsError,
+    refetch,
+  } = useFacilityBookingRequests({
     professionalId: proId,
     pollMs: 15000,
   });
@@ -148,6 +154,14 @@ function NearbyRequest() {
   }
 
   const loading = personLoading || requestsLoading;
+  if (isNotSetUp(personError) || isNotSetUp(requestsError)) {
+    return (
+      <PageContainer className="max-w-xl">
+        <BackLink />
+        <SetupNotice />
+      </PageContainer>
+    );
+  }
   if (!loading && !person && !selected) {
     return (
       <PageContainer className="max-w-xl">

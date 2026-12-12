@@ -3,8 +3,8 @@ import { MapPin } from 'lucide-react';
 import PageContainer from '@/components/layout/PageContainer';
 import SelectChip from '@/components/ui/SelectChip';
 import { Input } from '@/components/ui/input';
-import { DarkHeader, LocationCard, SwitchRow } from '@/features/booking/parts';
-import { normalizeSlots, tonightUntil, TRAVEL_RADII_KM, WEEK } from '@/features/booking/bookingUtils';
+import { DarkHeader, LocationCard, SetupNotice, SwitchRow } from '@/features/booking/parts';
+import { isNotSetUp, normalizeSlots, tonightUntil, TRAVEL_RADII_KM, WEEK } from '@/features/booking/bookingUtils';
 import { useBookingAvailability, useMyLocation } from '@/hooks/useBooking';
 import { normalizeSchedule } from '@/utils/availability';
 import { FCT_CITIES } from '@/constants/options';
@@ -102,6 +102,15 @@ function Availability() {
 
   const freeCount = WEEK.reduce((sum, [day]) => sum + (slots[day].day ? 1 : 0) + (slots[day].night ? 1 : 0), 0);
   const minRateKobo = minRate === '' ? null : nairaToKobo(minRate);
+
+  if (isNotSetUp(loadError) || isNotSetUp(locationError)) {
+    return (
+      <PageContainer className="max-w-xl" gap="gap-3">
+        <DarkHeader title="My availability" subtitle="Only verified facilities near you can see this." />
+        <SetupNotice />
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer className="max-w-xl" gap="gap-3">

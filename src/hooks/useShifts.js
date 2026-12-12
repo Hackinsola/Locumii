@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
+import { selectWithFallback } from '@/lib/schemaFallback';
 
 const SHIFT_SELECT =
   'id, facility_id, role_required, start_time, end_time, pay_rate_naira, requirements, city, status, facility_profiles ( facility_name, address, avg_rating )';
@@ -120,12 +121,17 @@ export function useFacilityShifts() {
 
   const fetchShifts = useCallback(async () => {
     try {
-      const { data, error: fetchError } = await supabase
-        .from('shifts')
-        .select('id, role_required, start_time, end_time, pay_rate_naira, facility_fee_naira, city, status')
-        .eq('facility_id', facilityId)
-        .order('start_time', { ascending: false })
-        .range(0, PAGE_SIZE - 1);
+      const { data, error: fetchError } = await selectWithFallback(
+        (select) =>
+          supabase
+            .from('shifts')
+            .select(select)
+            .eq('facility_id', facilityId)
+            .order('start_time', { ascending: false })
+            .range(0, PAGE_SIZE - 1),
+        'id, role_required, start_time, end_time, pay_rate_naira, facility_fee_naira, city, status',
+        'facility_fee_naira'
+      );
       if (fetchError) {
         throw fetchError;
       }

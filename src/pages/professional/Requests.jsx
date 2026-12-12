@@ -3,8 +3,15 @@ import { Link } from 'react-router-dom';
 import { Inbox } from 'lucide-react';
 import PageContainer from '@/components/layout/PageContainer';
 import EmptyState from '@/components/ui/EmptyState';
-import { DarkHeader, RequestStatusPill } from '@/features/booking/parts';
-import { effectiveStatus, errorMessage, formatShiftWindow, PAY_WINDOW_HOURS, timeLeft } from '@/features/booking/bookingUtils';
+import { DarkHeader, RequestStatusPill, SetupNotice } from '@/features/booking/parts';
+import {
+  effectiveStatus,
+  errorMessage,
+  formatShiftWindow,
+  isNotSetUp,
+  PAY_WINDOW_HOURS,
+  timeLeft,
+} from '@/features/booking/bookingUtils';
 import { useNow } from '@/features/booking/useNow';
 import { useBookingActions, useProfessionalBookingRequests } from '@/hooks/useBooking';
 import { PROFESSIONAL_FEE_RATE } from '@/constants/fees';
@@ -50,6 +57,8 @@ function Requests() {
     <PageContainer className="max-w-xl" gap="gap-3.5">
       <DarkHeader title="Requests" subtitle="Hospitals near you asking for your time." />
 
+      {isNotSetUp(error) && <SetupNotice />}
+
       {loading && (
         <div className="flex flex-col gap-3" aria-busy="true">
           {[0, 1].map((key) => (
@@ -58,7 +67,7 @@ function Requests() {
         </div>
       )}
 
-      {error && (
+      {error && !isNotSetUp(error) && (
         <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           Could not load your requests. Please try again.
         </p>

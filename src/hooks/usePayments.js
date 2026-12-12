@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { calculateNet } from '@/utils/money';
+import { selectWithFallback } from '@/lib/schemaFallback';
 
 // The current professional's earnings: released payouts (RLS scopes transactions to
 // shifts they worked), total earned, completed count, and a pending estimate (net
@@ -81,13 +82,12 @@ export function useFacilityTransactions() {
 
   const fetchTransactions = useCallback(async () => {
     try {
-      const { data, error: fetchError } = await supabase
-        .from('transactions')
-        .select(
-          'shift_id, status, gross_amount_naira, commission_naira, facility_fee_naira, net_amount_naira, released_at, created_at, shifts ( role_required, start_time )'
-        )
-        .order('created_at', { ascending: false })
-        .range(0, 19);
+      const { data, error: fetchError } = await selectWithFallback(
+        (select) =>
+          supabase.from('transactions').select(select).order('created_at', { ascending: false }).range(0, 19),
+        'shift_id, status, gross_amount_naira, commission_naira, facility_fee_naira, net_amount_naira, released_at, created_at, shifts ( role_required, start_time )',
+        'facility_fee_naira'
+      );
       if (fetchError) {
         throw fetchError;
       }

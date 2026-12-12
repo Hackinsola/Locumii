@@ -12,7 +12,7 @@ const RADIUS_KM = 8;
 // them about the shift once it is posted. The shift stays open to bids either way.
 // Reports the specialty to invite (or null) through onInviteChange.
 function NearbyInvitePanel({ start, end, onInviteChange }) {
-  const { location, loading: locationLoading } = useMyLocation();
+  const { location, loading: locationLoading, error: locationError } = useMyLocation();
   const [specialty, setSpecialty] = useState('doctor');
   const [invite, setInvite] = useState(true);
   const valid = Boolean(start && end && end > start);
@@ -31,7 +31,8 @@ function NearbyInvitePanel({ start, end, onInviteChange }) {
     onInviteChange(usable && invite && free.length > 0 ? specialty : null);
   }, [usable, invite, free.length, specialty, onInviteChange]);
 
-  if (locationLoading) {
+  // Before the nearby-booking database update, say nothing on Post a shift.
+  if (locationLoading || locationError) {
     return null;
   }
 

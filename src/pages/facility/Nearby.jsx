@@ -4,7 +4,15 @@ import { ChevronRight, SlidersHorizontal, UserSearch } from 'lucide-react';
 import PageContainer from '@/components/layout/PageContainer';
 import EmptyState from '@/components/ui/EmptyState';
 import InitialsAvatar from '@/components/ui/InitialsAvatar';
-import { ChipRow, DarkHeader, LiveProCard, LocationCard, RequestStatusPill, RoleTabs } from '@/features/booking/parts';
+import {
+  ChipRow,
+  DarkHeader,
+  LiveProCard,
+  LocationCard,
+  RequestStatusPill,
+  RoleTabs,
+  SetupNotice,
+} from '@/features/booking/parts';
 import {
   defaultWhen,
   effectiveStatus,
@@ -15,6 +23,7 @@ import {
   TRAVEL_RADII_KM,
   upcomingDates,
   whenLabel,
+  isNotSetUp,
 } from '@/features/booking/bookingUtils';
 import { useAuth } from '@/hooks/useAuth';
 import { useOwnFacilityProfile, avatarUrl } from '@/hooks/useProfile';
@@ -47,7 +56,8 @@ function Nearby() {
     radiusKm: radius,
     enabled: ready,
   });
-  const { requests } = useFacilityBookingRequests({ pollMs: 30000 });
+  const { requests, error: requestsError } = useFacilityBookingRequests({ pollMs: 30000 });
+  const notSetUp = isNotSetUp(locationError) || isNotSetUp(requestsError) || isNotSetUp(error);
 
   const live = requests.filter((request) => ['requested', 'accepted'].includes(effectiveStatus(request)));
   const hasPaid = requests.some((request) => request.status === 'paid');
@@ -57,6 +67,16 @@ function Nearby() {
   const freeCount = people.filter((person) => person.free_for_shift).length;
   const area = profile?.city ?? 'your facility';
   const query = `?date=${when.date}&slot=${when.slot}&role=${role}`;
+
+  if (notSetUp) {
+    return (
+      <PageContainer className="max-w-xl" gap="gap-3">
+        <DarkHeader title={`Near you: ${area}`} subtitle="Find verified professionals close by" />
+        <SetupNotice />
+        <PostShiftLink />
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer className="max-w-xl" gap="gap-3">
@@ -216,13 +236,19 @@ function Nearby() {
         </p>
       )}
 
-      <Link
-        to="/facility/post-shift"
-        className="mt-1 flex h-11 items-center justify-center rounded-xl border-[1.5px] border-foreground text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-      >
-        Post a shift instead
-      </Link>
+      <PostShiftLink />
     </PageContainer>
+  );
+}
+
+function PostShiftLink() {
+  return (
+    <Link
+      to="/facility/post-shift"
+      className="mt-1 flex h-11 items-center justify-center rounded-xl border-[1.5px] border-foreground text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+    >
+      Post a shift instead
+    </Link>
   );
 }
 

@@ -190,7 +190,28 @@ export function monthYear(value) {
 }
 
 // Turns a Supabase / Postgres error into the sentence the RPC raised.
+// True when an error only means the booking tables or functions from migration
+// 044 are not in this Supabase project yet (PostgREST: table or function not in
+// the schema cache; Postgres: undefined table, function or column).
+const NOT_SET_UP_CODES = new Set(['PGRST202', 'PGRST204', 'PGRST205', '42P01', '42883', '42703']);
+
+export function isNotSetUp(error) {
+  if (!error) {
+    return false;
+  }
+  if (NOT_SET_UP_CODES.has(error.code)) {
+    return true;
+  }
+  return /schema cache|does not exist/i.test(error.message ?? '');
+}
+
+export const NOT_SET_UP_MESSAGE =
+  'Nearby booking switches on once the latest Locumii database update is applied.';
+
 export function errorMessage(error, fallback) {
+  if (isNotSetUp(error)) {
+    return NOT_SET_UP_MESSAGE;
+  }
   const text = error?.message ?? '';
   return text.length > 0 && text.length < 200 ? text : fallback;
 }

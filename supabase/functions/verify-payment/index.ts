@@ -9,6 +9,13 @@
 // (FACILITY_FEE_RATE); the professional's 10% is deducted later at payout. So the
 // expected charge is payRateKobo + round(payRateKobo * 0.1). The fee charged is
 // stored on the shift (facility_fee_naira) so release-payment can record it.
+//
+// Booking requests (044): when the body carries `bookingRequestId` instead of
+// `shift`, the facility is paying for a request a professional has accepted. The
+// amount comes from the stored request (never the client), and the shift plus its
+// accepted bid are created atomically by the fulfil_booking_request function.
+// `inviteSpecialty` on a normal post asks the server to tell nearby, free
+// professionals of that specialty about the new shift (notify_nearby_for_shift).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const corsHeaders = {
@@ -20,6 +27,39 @@ const corsHeaders = {
 const PAYSTACK_VERIFY_URL = 'https://api.paystack.co/transaction/verify/';
 const PAYSTACK_TIMEOUT_MS = 10000;
 const FACILITY_FEE_RATE = 0.1; // 10% — keep in sync with src/constants/fees.js
+const SPECIALTIES = ['doctor', 'nurse', 'pharmacist', 'medical_lab_scientist'];
+
+// Verifies a Paystack charge server-side. Returns null when it is good, or an error
+// Response to send back.
+async function verifyCharge(
+  paystackSecret: string,
+  reference: string,
+  expectedChargeKobo: number
+): Promise<Response | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), PAYSTACK_TIMEOUT_MS);
+  let verify: { status?: boolean; data?: { status?: string; amount?: number } };
+  try {
+    const response = await fetch(PAYSTACK_VERIFY_URL + encodeURIComponent(reference), {
+      headers: { Authorization: `Bearer ${paystackSecret}` },
+      signal: controller.signal,
+    });
+    verify = await response.json();
+  } catch (_error) {
+    return json({ error: 'Could not verify the payment with Paystack. Please try again.' }, 502);
+  } finally {
+    clearTimeout(timeout);
+  }
+  if (!verify?.status || verify?.data?.status !== 'success') {
+    return json({ error: 'Payment was not successful.' }, 402);
+  }
+  // The facility pays the shift rate + 10%, so the verified Paystack amount must
+  // equal expectedChargeKobo exactly.
+  if (Number(verify.data?.amount) !== expectedChargeKobo) {
+    return json({ error: 'Paid amount does not match the shift rate plus the Locumii fee.' }, 402);
+  }
+  return null;
+}
 
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -68,6 +108,79 @@ Deno.serve(async (req: Request) => {
   if (simulateRequested && !reference.startsWith('SIMULATED-')) {
     return json({ error: 'Simulated posts must use a SIMULATED- reference.' }, 400);
   }
+
+  // Identify the caller from their JWT; only a facility may pay or post a shift.
+  const authHeader = req.headers.get('Authorization') ?? '';
+  const userClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authHeader } },
+  });
+  const { data: userData, error: userError } = await userClient.auth.getUser();
+  if (userError || !userData?.user) {
+    return json({ error: 'Not authenticated.' }, 401);
+  }
+  const user = userData.user;
+  if ((user.app_metadata as Record<string, unknown> | undefined)?.role !== 'facility') {
+    return json({ error: 'Only facilities can post shifts.' }, 403);
+  }
+
+  const adminClient = createClient(supabaseUrl, serviceRoleKey);
+
+  // --- Paying for an accepted booking request -----------------------------------
+  const bookingRequestId = payload.bookingRequestId;
+  if (bookingRequestId !== undefined) {
+    if (typeof bookingRequestId !== 'string' || bookingRequestId.length === 0) {
+      return json({ error: 'Invalid booking request.' }, 400);
+    }
+    const { data: request, error: requestError } = await adminClient
+      .from('booking_requests')
+      .select('id, facility_id, status, pay_rate_naira, shift_id')
+      .eq('id', bookingRequestId)
+      .maybeSingle();
+    if (requestError || !request || request.facility_id !== user.id) {
+      return json({ error: 'Booking request not found.' }, 404);
+    }
+    if (request.status === 'paid' && request.shift_id) {
+      return json({ success: true, shiftId: request.shift_id, duplicate: true }, 200);
+    }
+    if (request.status !== 'accepted') {
+      return json({ error: 'This request is no longer waiting for payment.' }, 409);
+    }
+
+    const requestFeeKobo = Math.round(request.pay_rate_naira * FACILITY_FEE_RATE);
+    const requestChargeKobo = request.pay_rate_naira + requestFeeKobo;
+
+    const { data: existingShift } = await adminClient
+      .from('shifts')
+      .select('id')
+      .eq('paystack_reference', reference)
+      .maybeSingle();
+    if (existingShift) {
+      return json({ success: true, shiftId: existingShift.id, duplicate: true }, 200);
+    }
+
+    if (!simulateRequested) {
+      const failure = await verifyCharge(paystackSecret, reference, requestChargeKobo);
+      if (failure) {
+        return failure;
+      }
+    }
+
+    const { data: shiftId, error: fulfilError } = await adminClient.rpc('fulfil_booking_request', {
+      p_request_id: request.id,
+      p_facility_id: user.id,
+      p_reference: reference,
+      p_facility_fee: requestFeeKobo,
+    });
+    if (fulfilError || !shiftId) {
+      return json(
+        { error: 'Payment verified, but the booking could not be completed. Contact support.' },
+        500
+      );
+    }
+    return json({ success: true, shiftId, simulated: simulateRequested }, 200);
+  }
+
+  // --- Posting a new shift ----------------------------------------------------
   if (!shift || typeof shift !== 'object') {
     return json({ error: 'Missing shift details.' }, 400);
   }
@@ -94,25 +207,9 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'End time must be after start time.' }, 400);
   }
 
-  // Identify the caller from their JWT; only a facility may post a shift.
-  const authHeader = req.headers.get('Authorization') ?? '';
-  const userClient = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data: userData, error: userError } = await userClient.auth.getUser();
-  if (userError || !userData?.user) {
-    return json({ error: 'Not authenticated.' }, 401);
-  }
-  const user = userData.user;
-  if ((user.app_metadata as Record<string, unknown> | undefined)?.role !== 'facility') {
-    return json({ error: 'Only facilities can post shifts.' }, 403);
-  }
-
   // What the facility must pay: the shift rate plus the facility-side fee.
   const facilityFeeKobo = Math.round(payRateKobo * FACILITY_FEE_RATE);
   const expectedChargeKobo = payRateKobo + facilityFeeKobo;
-
-  const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
   // Idempotency: if this reference already produced a shift, return it instead of
   // creating a duplicate (handles a double success callback).
@@ -129,28 +226,9 @@ Deno.serve(async (req: Request) => {
   // code-standards). Skipped entirely for a simulated post (dev flag above):
   // there is no charge to verify — the SIMULATED- reference is recorded as-is.
   if (!simulateRequested) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), PAYSTACK_TIMEOUT_MS);
-    let verify: { status?: boolean; data?: { status?: string; amount?: number } };
-    try {
-      const response = await fetch(PAYSTACK_VERIFY_URL + encodeURIComponent(reference), {
-        headers: { Authorization: `Bearer ${paystackSecret}` },
-        signal: controller.signal,
-      });
-      verify = await response.json();
-    } catch (_error) {
-      return json({ error: 'Could not verify the payment with Paystack. Please try again.' }, 502);
-    } finally {
-      clearTimeout(timeout);
-    }
-
-    if (!verify?.status || verify?.data?.status !== 'success') {
-      return json({ error: 'Payment was not successful.' }, 402);
-    }
-    // The facility pays the shift rate + 10%, so the verified Paystack amount must
-    // equal expectedChargeKobo exactly.
-    if (Number(verify.data?.amount) !== expectedChargeKobo) {
-      return json({ error: 'Paid amount does not match the shift rate plus the Locumii fee.' }, 402);
+    const failure = await verifyCharge(paystackSecret, reference, expectedChargeKobo);
+    if (failure) {
+      return failure;
     }
   }
 
@@ -179,5 +257,17 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  return json({ success: true, shiftId: inserted.id, simulated: simulateRequested }, 200);
+  // "Invite these": tell nearby, free professionals of this specialty. Best-effort:
+  // the shift is already posted, so a failure here never fails the request.
+  let invited = 0;
+  const inviteSpecialty = payload.inviteSpecialty;
+  if (typeof inviteSpecialty === 'string' && SPECIALTIES.includes(inviteSpecialty)) {
+    const { data: count } = await adminClient.rpc('notify_nearby_for_shift', {
+      p_shift_id: inserted.id,
+      p_specialty: inviteSpecialty,
+    });
+    invited = typeof count === 'number' ? count : 0;
+  }
+
+  return json({ success: true, shiftId: inserted.id, simulated: simulateRequested, invited }, 200);
 });

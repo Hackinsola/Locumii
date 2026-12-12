@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { LocateFixed, ShieldCheck, Star } from 'lucide-react';
 import InitialsAvatar from '@/components/ui/InitialsAvatar';
 import { formatNaira, calculateFacilityTotal } from '@/utils/money';
+import { avatarUrl } from '@/hooks/useProfile';
+import { monthYear, SPECIALTY_LABEL } from './bookingUtils';
 import { cn } from '@/lib/utils';
 
 // Shared pieces of the availability-first booking screens. Sizes follow the design:
@@ -168,4 +170,140 @@ export function SwitchRow({ title, hint, checked, onChange }) {
       </button>
     </div>
   );
+}
+
+// Row of pill choices (dates, radius, day/night). `dark` styles it for the header.
+export function ChipRow({ options, value, onChange, label, dark = false }) {
+  return (
+    <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="radiogroup" aria-label={label}>
+      {options.map((option) => {
+        const active = option.key === value;
+        return (
+          <button
+            key={option.key}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(option.key)}
+            className={cn(
+              'h-10 shrink-0 rounded-[10px] px-3.5 text-[13px] whitespace-nowrap transition-colors',
+              active
+                ? dark
+                  ? 'bg-primary font-bold text-foreground'
+                  : 'bg-foreground font-bold text-background'
+                : dark
+                  ? 'border border-background/20 bg-background/10 font-medium text-background/85'
+                  : 'border border-input bg-card font-medium text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Asks for the user's location (needed for distances). Shown until one is saved.
+export function LocationCard({ title, body, saving, error, onUse, compact = false }) {
+  return (
+    <div className={cn('flex flex-col gap-3 rounded-2xl border border-primary/30 bg-primary/10', compact ? 'p-3.5' : 'p-4')}>
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-primary-ink">
+          <LocateFixed className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[15px] font-bold text-foreground">{title}</p>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-foreground/75">{body}</p>
+        </div>
+      </div>
+      {error && <p className="text-[13px] text-destructive">{error}</p>}
+      <button
+        type="button"
+        onClick={onUse}
+        disabled={saving}
+        className="h-12 rounded-xl bg-foreground text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-60"
+      >
+        {saving ? 'Finding you…' : 'Use my current location'}
+      </button>
+    </div>
+  );
+}
+
+// A real professional from nearby_professionals: photo or initials, specialty,
+// distance, licence, the all-in price for the facility and the Request action.
+export function LiveProCard({ person, requestTo, freeLabel, hasOpenRequest = false }) {
+  const rate = person.min_rate_naira;
+  const licence = monthYear(person.licence_expires_at);
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3.5">
+      <div className="flex items-center gap-3">
+        <InitialsAvatar name={person.full_name} src={avatarUrl(person.avatar_path)} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-base font-semibold text-foreground">{person.full_name}</p>
+          <p className="truncate text-[13px] text-muted-foreground">
+            {SPECIALTY_LABEL[person.specialty] ?? 'Professional'} · {person.years_experience} yrs
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-[13px] font-semibold text-foreground tabular-nums">{Number(person.distance_km).toFixed(1)} km</p>
+          <p className="text-xs text-muted-foreground">away</p>
+        </div>
+      </div>
+      <p className="flex items-center gap-1.5 text-xs font-medium text-primary-ink">
+        <ShieldCheck className="size-4" aria-hidden="true" />
+        {licence ? `Licence verified · valid to ${licence}` : 'Credentials verified by Locumii'}
+      </p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-foreground">
+            {rate ? (
+              <>
+                From <span className="font-mono tabular-nums">{formatNaira(calculateFacilityTotal(rate))}</span> all-in / 12h
+              </>
+            ) : (
+              'You set the offer'
+            )}
+          </p>
+          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+            {person.free_for_shift ? <span className="font-semibold text-primary-ink">Free {freeLabel}</span> : <span>Not marked free {freeLabel}</span>}
+            <span aria-hidden="true">·</span>
+            {person.avg_rating ? (
+              <span className="inline-flex items-center gap-0.5">
+                <Star className="size-3 fill-current text-brand-accent" aria-hidden="true" />
+                {Number(person.avg_rating).toFixed(1)}
+              </span>
+            ) : (
+              <span>New</span>
+            )}
+            <span>({person.completed_shifts} shifts)</span>
+          </p>
+        </div>
+        <Link
+          to={requestTo}
+          className={cn(
+            'flex h-11 shrink-0 items-center justify-center rounded-xl px-5 text-sm font-semibold transition-opacity hover:opacity-90',
+            hasOpenRequest ? 'border-[1.5px] border-foreground text-foreground' : 'bg-foreground text-background'
+          )}
+        >
+          {hasOpenRequest ? 'View' : 'Request'}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+// Small status pill for a booking request.
+export function RequestStatusPill({ status }) {
+  const styles = {
+    new: ['New', 'border border-brand-accent/30 bg-brand-accent-light text-foreground'],
+    requested: ['Waiting for answer', 'border border-brand-accent/30 bg-brand-accent-light text-foreground'],
+    accepted: ['Accepted · pay now', 'bg-primary text-foreground'],
+    paid: ['Secured', 'bg-primary-ink text-white'],
+    declined: ['Declined', 'bg-muted text-muted-foreground'],
+    cancelled: ['Cancelled', 'bg-muted text-muted-foreground'],
+    expired: ['Expired', 'bg-muted text-muted-foreground'],
+  };
+  const [label, className] = styles[status] ?? [status, 'bg-muted text-muted-foreground'];
+  return <span className={cn('shrink-0 rounded-lg px-2 py-1 text-xs font-semibold', className)}>{label}</span>;
 }

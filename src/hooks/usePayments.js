@@ -355,12 +355,12 @@ export function usePostPaidShift() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const postPaidShift = useCallback(async ({ reference, shift, simulate = false }) => {
+  const postPaidShift = useCallback(async ({ reference, shift, simulate = false, inviteSpecialty = null }) => {
     setLoading(true);
     setError(null);
     try {
       const { data, error: invokeError } = await supabase.functions.invoke('verify-payment', {
-        body: { reference, shift, simulate },
+        body: { reference, shift, simulate, ...(inviteSpecialty ? { inviteSpecialty } : {}) },
       });
       if (invokeError) {
         throw invokeError;

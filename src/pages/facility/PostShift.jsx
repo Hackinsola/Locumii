@@ -14,6 +14,7 @@ import { usePostPaidShift } from '@/hooks/usePayments';
 import { useAuth } from '@/hooks/useAuth';
 import { useOwnFacilityProfile } from '@/hooks/useProfile';
 import { openPaystackPopup } from '@/lib/paystack';
+import NearbyInvitePanel from '@/features/booking/NearbyInvitePanel';
 import {
   calculateFacilityFee,
   calculateFacilityTotal,
@@ -80,6 +81,8 @@ function PostShift() {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
   const [showSummary, setShowSummary] = useState(false);
+  // "Invite these": which specialty to notify, or null to skip (see NearbyInvitePanel).
+  const [inviteSpecialty, setInviteSpecialty] = useState(null);
 
   function update(name, value) {
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -138,7 +141,7 @@ function PostShift() {
   }
 
   async function finalisePostedShift(reference, draft) {
-    const { shiftId, error } = await postPaidShift({ reference, shift: draft });
+    const { shiftId, error } = await postPaidShift({ reference, shift: draft, inviteSpecialty });
     if (error || !shiftId) {
       setSubmitError(
         error?.message ??
@@ -168,6 +171,7 @@ function PostShift() {
       reference: `SIMULATED-locumii-${crypto.randomUUID()}`,
       shift: draft,
       simulate: true,
+      inviteSpecialty,
     });
     if (shiftId) {
       navigate('/facility/shifts');
@@ -299,6 +303,13 @@ function PostShift() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Who nearby is free for this time (availability-first booking) */}
+        <NearbyInvitePanel
+          start={combine(form.date, form.start)}
+          end={combine(form.date, form.end)}
+          onInviteChange={setInviteSpecialty}
+        />
 
         {/* Compensation */}
         <div className="flex flex-col gap-2">

@@ -4,6 +4,8 @@ import {
   Briefcase,
   Building2,
   ClipboardList,
+  Inbox,
+  MapPin,
   Compass,
   FileCheck,
   Home,
@@ -29,12 +31,14 @@ import BottomNav from './BottomNav';
 const LINKS_BY_ROLE = {
   professional: [
     { to: '/professional/dashboard', label: 'Explore', icon: Compass },
+    { to: '/professional/requests', label: 'Requests', icon: Inbox },
     { to: '/professional/my-shifts', label: 'My Jobs', icon: Briefcase },
     { to: '/professional/earnings', label: 'Earnings', icon: Wallet },
     { to: '/professional/profile', label: 'Profile', icon: User },
   ],
   facility: [
     { to: '/facility/dashboard', label: 'Home', icon: Home },
+    { to: '/facility/nearby', label: 'Nearby', icon: MapPin },
     { to: '/facility/shifts', label: 'Jobs', icon: Briefcase },
     { to: '/facility/post-shift', label: 'Post', icon: Plus },
     { to: '/facility/transactions', label: 'Payments', icon: Wallet },
@@ -57,12 +61,14 @@ const LINKS_BY_ROLE = {
 const PREFETCH_BY_ROLE = {
   professional: [
     () => import('@/pages/professional/Dashboard'),
+    () => import('@/pages/professional/Requests'),
     () => import('@/pages/professional/MyShifts'),
     () => import('@/pages/professional/Earnings'),
     () => import('@/pages/professional/MyProfile'),
   ],
   facility: [
     () => import('@/pages/facility/Dashboard'),
+    () => import('@/pages/facility/Nearby'),
     () => import('@/pages/facility/MyShifts'),
     () => import('@/pages/facility/PostShift'),
     () => import('@/pages/facility/Transactions'),

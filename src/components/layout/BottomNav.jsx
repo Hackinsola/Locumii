@@ -18,7 +18,7 @@ function BottomNav({ links }) {
             className={({ isActive }) =>
               cn(
                 'flex flex-1 flex-col items-center justify-center gap-0.5 border-t-2 py-2 text-[10px] font-medium',
-                isActive ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'
+                isActive ? 'border-primary text-primary-ink' : 'border-transparent text-muted-foreground'
               )
             }
           >

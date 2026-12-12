@@ -2,12 +2,13 @@
 // Called by the facility PostShift flow after the Paystack inline popup reports a
 // successful charge. It verifies the charge SERVER-SIDE with Paystack (the client
 // callback is never trusted — code-standards), confirms the charged amount equals
-// the shift's gross pay rate, then creates the shift. Creating the shift only here
-// (with the verified reference) binds the amount paid to the pay rate posted.
+// the shift rate plus the facility fee, then creates the shift. Creating the shift
+// only here (with the verified reference) binds the amount paid to the rate posted.
 //
-// The professional bears the 10% platform fee (decision 2026-06): the facility is
-// charged the gross pay rate; the fee is deducted later at payout. So the expected
-// charge equals payRateKobo (gross), not gross + fee.
+// Two-sided fee (decision 2026-12-12): the facility pays the shift rate + 10%
+// (FACILITY_FEE_RATE); the professional's 10% is deducted later at payout. So the
+// expected charge is payRateKobo + round(payRateKobo * 0.1). The fee charged is
+// stored on the shift (facility_fee_naira) so release-payment can record it.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const corsHeaders = {
@@ -18,6 +19,7 @@ const corsHeaders = {
 
 const PAYSTACK_VERIFY_URL = 'https://api.paystack.co/transaction/verify/';
 const PAYSTACK_TIMEOUT_MS = 10000;
+const FACILITY_FEE_RATE = 0.1; // 10% — keep in sync with src/constants/fees.js
 
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -106,6 +108,10 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Only facilities can post shifts.' }, 403);
   }
 
+  // What the facility must pay: the shift rate plus the facility-side fee.
+  const facilityFeeKobo = Math.round(payRateKobo * FACILITY_FEE_RATE);
+  const expectedChargeKobo = payRateKobo + facilityFeeKobo;
+
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
   // Idempotency: if this reference already produced a shift, return it instead of
@@ -141,10 +147,10 @@ Deno.serve(async (req: Request) => {
     if (!verify?.status || verify?.data?.status !== 'success') {
       return json({ error: 'Payment was not successful.' }, 402);
     }
-    // The facility pays the gross pay rate (professional bears the fee), so the
-    // verified Paystack amount must equal payRateKobo exactly.
-    if (Number(verify.data?.amount) !== Number(payRateKobo)) {
-      return json({ error: 'Paid amount does not match the shift pay rate.' }, 402);
+    // The facility pays the shift rate + 10%, so the verified Paystack amount must
+    // equal expectedChargeKobo exactly.
+    if (Number(verify.data?.amount) !== expectedChargeKobo) {
+      return json({ error: 'Paid amount does not match the shift rate plus the Locumii fee.' }, 402);
     }
   }
 
@@ -156,6 +162,7 @@ Deno.serve(async (req: Request) => {
       start_time: startTime,
       end_time: endTime,
       pay_rate_naira: payRateKobo, // integer kobo, despite the _naira name
+      facility_fee_naira: facilityFeeKobo, // needs migration 043
       requirements: typeof requirements === 'string' && requirements.trim().length > 0
         ? requirements.trim()
         : null,

@@ -25,10 +25,10 @@ function UpcomingShiftCard({ shift, facility }) {
         <p className="text-sm text-muted-foreground">
           {formatShiftRange(shift.start_time, shift.end_time)}
         </p>
-        <p className="text-sm font-medium text-primary">{formatCountdown(shift.start_time)}</p>
+        <p className="text-sm font-medium text-primary-ink">{formatCountdown(shift.start_time)}</p>
         <Link
           to={`/professional/shifts/${shift.id}`}
-          className="mt-1 self-start text-sm text-primary underline-offset-4 hover:underline"
+          className="mt-1 self-start text-sm text-primary-ink underline-offset-4 hover:underline"
         >
           View details
         </Link>

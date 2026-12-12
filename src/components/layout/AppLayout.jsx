@@ -176,7 +176,7 @@ function AppLayout() {
               aria-label="Account settings"
               className="flex items-center gap-2 rounded-full py-1 pl-1 pr-1 transition-colors hover:bg-muted sm:border sm:border-border sm:pr-3"
             >
-              <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+              <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-ink">
                 {initials}
               </span>
               <div className="hidden flex-col leading-tight sm:flex">

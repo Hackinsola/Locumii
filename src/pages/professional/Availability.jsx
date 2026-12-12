@@ -98,7 +98,7 @@ function Availability() {
       {/* Master toggle */}
       <Card>
         <CardContent className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary-ink">
             <Briefcase className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">

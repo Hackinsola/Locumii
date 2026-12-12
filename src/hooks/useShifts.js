@@ -122,7 +122,7 @@ export function useFacilityShifts() {
     try {
       const { data, error: fetchError } = await supabase
         .from('shifts')
-        .select('id, role_required, start_time, end_time, pay_rate_naira, city, status')
+        .select('id, role_required, start_time, end_time, pay_rate_naira, facility_fee_naira, city, status')
         .eq('facility_id', facilityId)
         .order('start_time', { ascending: false })
         .range(0, PAGE_SIZE - 1);

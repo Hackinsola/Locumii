@@ -27,7 +27,7 @@ function StatCard({ label, value, mono = false, accent = false, icon: Icon }) {
           <span
             className={cn(
               'flex size-8 shrink-0 items-center justify-center rounded-lg',
-              accent ? 'bg-brand-accent/10 text-brand-accent' : 'bg-primary/10 text-primary'
+              accent ? 'bg-brand-accent/10 text-brand-accent' : 'bg-primary/10 text-primary-ink'
             )}
           >
             <Icon className="size-4" aria-hidden="true" />

@@ -37,7 +37,15 @@ function FacilityShiftCard({ shift, footer, className }) {
             </span>
           </div>
 
-          <span className="text-base font-bold text-primary">{formatNaira(shift.pay_rate_naira)}</span>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-mono text-base font-bold text-foreground tabular-nums">
+              {formatNaira(shift.pay_rate_naira)}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              shift pay
+              {shift.facility_fee_naira > 0 && ` · you paid ${formatNaira(shift.pay_rate_naira + shift.facility_fee_naira)} incl. fee`}
+            </span>
+          </div>
 
           {footer}
         </div>

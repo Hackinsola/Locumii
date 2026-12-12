@@ -1,7 +1,7 @@
 // Money is stored and transmitted as integer kobo (1 Naira = 100 kobo) to avoid
 // floating-point errors. These helpers convert to/from the Naira shown in the UI.
-// Pure functions only — no side effects (imports the shared COMMISSION_RATE).
-import { COMMISSION_RATE } from '@/constants/fees';
+// Pure functions only — no side effects (imports the shared fee rates).
+import { FACILITY_FEE_RATE, PROFESSIONAL_FEE_RATE } from '@/constants/fees';
 
 const KOBO_PER_NAIRA = 100;
 
@@ -41,14 +41,35 @@ export function formatNairaCompact(kobo) {
   return `₦${Math.round(naira)}`;
 }
 
-// Platform commission on a gross amount, in kobo: round(gross * COMMISSION_RATE).
-// Mirrors the (not-yet-built) server-side release-payment calculation.
-export function calculateCommission(grossKobo) {
-  return Math.round(Number(grossKobo) * COMMISSION_RATE);
+// Fee taken from the professional, in kobo: round(shift * PROFESSIONAL_FEE_RATE).
+// Mirrors the server-side release-payment calculation.
+export function calculateCommission(shiftKobo) {
+  return Math.round(Number(shiftKobo) * PROFESSIONAL_FEE_RATE);
 }
 
-// Net amount the professional receives after the platform commission, in kobo
-// (architecture.md: net_amount_naira = gross - commission).
-export function calculateNet(grossKobo) {
-  return Number(grossKobo) - calculateCommission(grossKobo);
+// Amount the professional receives after their 10% fee, in kobo
+// (net_amount_naira = shift − professional fee).
+export function calculateNet(shiftKobo) {
+  return Number(shiftKobo) - calculateCommission(shiftKobo);
+}
+
+// Fee added on top for the facility, in kobo: round(shift * FACILITY_FEE_RATE).
+// Mirrors the server-side verify-payment check.
+export function calculateFacilityFee(shiftKobo) {
+  return Math.round(Number(shiftKobo) * FACILITY_FEE_RATE);
+}
+
+// What the facility is charged at posting, in kobo: shift + facility fee.
+export function calculateFacilityTotal(shiftKobo) {
+  return Number(shiftKobo) + calculateFacilityFee(shiftKobo);
+}
+
+// Everything Locumii keeps on a shift before payment-provider costs, in kobo.
+export function calculatePlatformTake(shiftKobo) {
+  return calculateFacilityFee(shiftKobo) + calculateCommission(shiftKobo);
+}
+
+// Fee rate as a whole-number percent for copy, e.g. 0.1 -> 10.
+export function feePercent(rate) {
+  return Math.round(Number(rate) * 100);
 }

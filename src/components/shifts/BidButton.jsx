@@ -29,7 +29,7 @@ function BidButton({ isVerified, shiftOpen, existingBidStatus, submitting, onSub
           Your account must be verified before you can bid —{' '}
           <Link
             to="/professional/documents"
-            className="font-medium text-primary underline-offset-2 hover:underline"
+            className="font-medium text-primary-ink underline-offset-2 hover:underline"
           >
             check your documents
           </Link>

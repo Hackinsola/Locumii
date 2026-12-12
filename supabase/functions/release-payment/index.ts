@@ -1,10 +1,12 @@
 // release-payment
-// Disburses the net amount (gross − 10% platform commission) to the accepted
+// Disburses the net amount (shift rate − 10% professional fee) to the accepted
 // professional's linked bank account once BOTH parties have confirmed the shift.
 // Invoked by the confirming client, but fully authoritative server-side: it
 // re-reads the confirmations + shift status and pays at most once per shift
-// (transactions.shift_id is unique — the escrow row is the lock). The professional
-// bears the fee, so the facility's earlier gross payment funds this net transfer.
+// (transactions.shift_id is unique — the escrow row is the lock). Two-sided fee
+// (decision 2026-12-12): the facility paid shift + 10% at posting (stored on the
+// shift as facility_fee_naira); the professional receives shift − 10%. Both sides
+// of the fee are recorded on the ledger row.
 // The Paystack secret + transfer logic live only here (INV-01).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
@@ -14,7 +16,7 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const COMMISSION_RATE = 0.1; // 10% — keep in sync with src/constants/fees.js
+const PROFESSIONAL_FEE_RATE = 0.1; // 10% — keep in sync with src/constants/fees.js
 const RECIPIENT_URL = 'https://api.paystack.co/transferrecipient';
 const TRANSFER_URL = 'https://api.paystack.co/transfer';
 const PAYSTACK_TIMEOUT_MS = 10000;
@@ -92,7 +94,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: shift } = await admin
     .from('shifts')
-    .select('id, facility_id, status, pay_rate_naira')
+    .select('id, facility_id, status, pay_rate_naira, facility_fee_naira')
     .eq('id', shiftId)
     .maybeSingle();
   if (!shift) {
@@ -157,8 +159,11 @@ Deno.serve(async (req: Request) => {
   }
 
   const grossKobo = Number(shift.pay_rate_naira);
-  const commissionKobo = Math.round(grossKobo * COMMISSION_RATE);
+  const commissionKobo = Math.round(grossKobo * PROFESSIONAL_FEE_RATE);
   const netKobo = grossKobo - commissionKobo;
+  // The facility-side fee actually charged at posting (0 for shifts posted before
+  // the two-sided fee, when the facility paid the shift rate only).
+  const facilityFeeKobo = Number(shift.facility_fee_naira ?? 0);
 
   async function markFailed() {
     await admin
@@ -174,6 +179,7 @@ Deno.serve(async (req: Request) => {
       shift_id: shiftId,
       gross_amount_naira: grossKobo,
       commission_naira: commissionKobo,
+      facility_fee_naira: facilityFeeKobo, // needs migration 043
       net_amount_naira: netKobo,
       status: 'escrow',
     });

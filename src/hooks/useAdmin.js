@@ -32,7 +32,7 @@ export function useAdminDashboard() {
           supabase.from('users').select('id', { count: 'exact', head: true }),
           supabase
             .from('transactions')
-            .select('commission_naira')
+            .select('commission_naira, facility_fee_naira')
             .eq('status', 'released')
             .range(0, 999),
         ]);
@@ -44,7 +44,8 @@ export function useAdminDashboard() {
       }
 
       const totalRevenue = (releasedTransactions.data ?? []).reduce(
-        (sum, row) => sum + (row.commission_naira ?? 0),
+        // Both sides of the platform fee: professional (commission) + facility.
+        (sum, row) => sum + (row.commission_naira ?? 0) + (row.facility_fee_naira ?? 0),
         0
       );
 

@@ -50,6 +50,7 @@ function Transactions() {
       <div className="flex flex-col gap-3">
         {transactions.map((txn) => {
           const shift = single(txn.shifts);
+          const facilityFee = txn.facility_fee_naira ?? 0;
           return (
             <Card key={txn.shift_id}>
               <CardContent className="flex flex-col gap-1">
@@ -57,12 +58,14 @@ function Transactions() {
                   <span className="text-sm font-semibold text-foreground">
                     {shift?.role_required ?? 'Job'}
                   </span>
-                  <span className="text-sm font-bold text-foreground">
-                    {formatNaira(txn.gross_amount_naira)}
+                  <span className="font-mono text-sm font-bold text-foreground tabular-nums">
+                    {formatNaira(txn.gross_amount_naira + facilityFee)}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Fee {formatNaira(txn.commission_naira)} · paid out {formatNaira(txn.net_amount_naira)}
+                  Shift pay {formatNaira(txn.gross_amount_naira)}
+                  {facilityFee > 0 && ` + Locumii fee ${formatNaira(facilityFee)}`} · professional
+                  received {formatNaira(txn.net_amount_naira)}
                 </p>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <span

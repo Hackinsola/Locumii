@@ -234,7 +234,7 @@ function Onboarding() {
                     <span
                       className={cn(
                         'flex size-11 items-center justify-center rounded-xl',
-                        selected ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+                        selected ? 'bg-primary/15 text-primary-ink' : 'bg-muted text-muted-foreground'
                       )}
                     >
                       <Icon className="size-5" aria-hidden="true" />
@@ -242,7 +242,7 @@ function Onboarding() {
                     <span
                       className={cn(
                         'text-sm font-medium',
-                        selected ? 'text-primary' : 'text-foreground'
+                        selected ? 'text-primary-ink' : 'text-foreground'
                       )}
                     >
                       {item.label}
@@ -273,7 +273,7 @@ function Onboarding() {
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor="avatar-input"
-                    className="cursor-pointer text-sm font-medium text-primary underline-offset-2 hover:underline"
+                    className="cursor-pointer text-sm font-medium text-primary-ink underline-offset-2 hover:underline"
                   >
                     {avatarFile ? 'Change photo' : 'Add a photo'}
                   </label>
@@ -332,7 +332,7 @@ function Onboarding() {
             <Card className="border-primary/30">
               <CardContent className="flex flex-col gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-primary/15 text-primary">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-primary/15 text-primary-ink">
                     <ShieldCheck className="size-4" aria-hidden="true" />
                   </span>
                   <div>

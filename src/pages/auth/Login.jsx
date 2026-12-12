@@ -54,7 +54,7 @@ function Login() {
       footer={
         <>
           New to Locumii?{' '}
-          <Link to="/auth/register" className="text-primary underline-offset-4 hover:underline">
+          <Link to="/auth/register" className="text-primary-ink underline-offset-4 hover:underline">
             Create an account
           </Link>
         </>
@@ -80,7 +80,7 @@ function Login() {
                 <label htmlFor="password" className="text-sm font-medium text-foreground">Password</label>
                 <Link
                   to="/auth/forgot-password"
-                  className="text-sm text-primary underline-offset-4 hover:underline"
+                  className="text-sm text-primary-ink underline-offset-4 hover:underline"
                 >
                   Forgot password?
                 </Link>

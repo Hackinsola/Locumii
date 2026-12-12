@@ -60,7 +60,7 @@ function BidShiftCard({ bid }) {
             location: shift.city,
           })}
           download="locumii-shift.ics"
-          className="inline-flex items-center gap-1 self-start pl-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-1 self-start pl-1 text-xs font-medium text-primary-ink underline-offset-4 hover:underline"
         >
           <CalendarPlus className="size-3.5" aria-hidden="true" />
           Add to calendar

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
-import { COMMISSION_RATE } from '@/constants/fees';
+import { calculateNet } from '@/utils/money';
 
 // The current professional's earnings: released payouts (RLS scopes transactions to
 // shifts they worked), total earned, completed count, and a pending estimate (net
@@ -44,8 +44,7 @@ export function useProfessionalEarnings() {
       const pendingKobo = (accepted ?? []).reduce((sum, bid) => {
         const shift = Array.isArray(bid.shifts) ? bid.shifts[0] : bid.shifts;
         if (shift && (shift.status === 'filled' || shift.status === 'in_progress')) {
-          const gross = shift.pay_rate_naira ?? 0;
-          return sum + (gross - Math.round(gross * COMMISSION_RATE));
+          return sum + calculateNet(shift.pay_rate_naira ?? 0);
         }
         return sum;
       }, 0);
@@ -85,7 +84,7 @@ export function useFacilityTransactions() {
       const { data, error: fetchError } = await supabase
         .from('transactions')
         .select(
-          'shift_id, status, gross_amount_naira, commission_naira, net_amount_naira, released_at, created_at, shifts ( role_required, start_time )'
+          'shift_id, status, gross_amount_naira, commission_naira, facility_fee_naira, net_amount_naira, released_at, created_at, shifts ( role_required, start_time )'
         )
         .order('created_at', { ascending: false })
         .range(0, 19);
@@ -94,7 +93,12 @@ export function useFacilityTransactions() {
       }
       const rows = data ?? [];
       const releasedRows = rows.filter((row) => row.status === 'released');
-      const totalSpentKobo = releasedRows.reduce((sum, row) => sum + (row.gross_amount_naira ?? 0), 0);
+      // What the facility actually paid: the shift rate plus its 10% fee (0 on
+      // shifts posted before the two-sided fee).
+      const totalSpentKobo = releasedRows.reduce(
+        (sum, row) => sum + (row.gross_amount_naira ?? 0) + (row.facility_fee_naira ?? 0),
+        0
+      );
       const completedCount = releasedRows.length;
       setTransactions(rows);
       setSummary({
@@ -341,7 +345,8 @@ export function useOwnBankAccount() {
 
 // Posts a shift only after a Paystack charge is verified server-side. The
 // verify-payment Edge Function checks the charge with Paystack (secret key,
-// server-side), confirms the amount equals the gross pay rate, and creates the
+// server-side), confirms the amount equals the shift rate + the 10% facility fee,
+// and creates the
 // shift — so the shift is never created without a confirmed payment.
 // `simulate: true` asks the server to post without a charge; it only works while
 // the PAYMENTS_SIMULATE Edge secret is set (dev/testing) — otherwise the server

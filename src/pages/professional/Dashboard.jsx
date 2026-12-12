@@ -137,7 +137,7 @@ function Dashboard() {
           {!loading && preferred.length === 0 && (
             <NoticeBanner>
               Set your preferred areas in{' '}
-              <Link to="/professional/availability" className="font-medium text-primary underline-offset-2 hover:underline">
+              <Link to="/professional/availability" className="font-medium text-primary-ink underline-offset-2 hover:underline">
                 Availability
               </Link>{' '}
               to see jobs near you.

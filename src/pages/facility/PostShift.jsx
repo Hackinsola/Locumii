@@ -8,13 +8,21 @@ import { Textarea } from '@/components/ui/textarea';
 import SelectChip from '@/components/ui/SelectChip';
 import SectionLabel from '@/components/ui/SectionLabel';
 import ConfirmModal from '@/components/ui/ConfirmModal';
+import FeeBreakdown from '@/components/payments/FeeBreakdown';
 import PageContainer from '@/components/layout/PageContainer';
 import { usePostPaidShift } from '@/hooks/usePayments';
 import { useAuth } from '@/hooks/useAuth';
 import { useOwnFacilityProfile } from '@/hooks/useProfile';
 import { openPaystackPopup } from '@/lib/paystack';
-import { calculateNet, formatNaira, nairaToKobo } from '@/utils/money';
-import { COMMISSION_RATE } from '@/constants/fees';
+import {
+  calculateFacilityFee,
+  calculateFacilityTotal,
+  calculateNet,
+  feePercent,
+  formatNaira,
+  nairaToKobo,
+} from '@/utils/money';
+import { FACILITY_FEE_RATE, PROFESSIONAL_FEE_RATE } from '@/constants/fees';
 
 // Quick-fill title presets (the LAI "Standard / Urgent / Weekend / Night" chips).
 const TITLE_PRESETS = [
@@ -92,6 +100,17 @@ function PostShift() {
     return { hours: h, totalKobo: rate > 0 ? nairaToKobo(rate * h) : 0 };
   }, [form.date, form.start, form.end, form.hourlyRate]);
 
+  // Two-sided fee: the facility pays the shift pay + 10%; the professional gets the
+  // shift pay − 10% at payout. verify-payment checks the same numbers server-side.
+  const facilityFeeKobo = calculateFacilityFee(totalKobo);
+  const chargeKobo = calculateFacilityTotal(totalKobo);
+  const professionalNetKobo = calculateNet(totalKobo);
+  const facilityFeeLabel = `Locumii fee (${feePercent(FACILITY_FEE_RATE)}%)`;
+  const breakdownRows = [
+    { label: `Shift pay (${hours}h)`, value: formatNaira(totalKobo) },
+    { label: facilityFeeLabel, value: formatNaira(facilityFeeKobo) },
+  ];
+
   function validate() {
     const next = {};
     if (form.roleRequired.trim().length === 0) next.roleRequired = 'Add a job title.';
@@ -163,7 +182,7 @@ function PostShift() {
     try {
       openPaystackPopup({
         email,
-        amountKobo: totalKobo,
+        amountKobo: chargeKobo,
         reference,
         onSuccess: (response) => finalisePostedShift(response?.reference ?? reference, draft),
         onClose: () => setSubmitError('Payment cancelled — your job was not posted.'),
@@ -177,7 +196,7 @@ function PostShift() {
     <div className="min-h-screen pb-28">
       <PageContainer>
         <div className="flex flex-col items-center gap-1 pt-2 text-center">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-primary-ink">
             <Stethoscope className="size-6" aria-hidden="true" />
           </span>
           <h1 className="text-xl font-bold tracking-tight text-foreground">Create a new job</h1>
@@ -303,16 +322,17 @@ function PostShift() {
                   />
                 </div>
               </Field>
-              <div className="rounded-xl bg-primary/10 px-4 py-3">
-                <div className="flex items-center justify-between text-sm text-muted-foreground">
-                  <span>Working hours</span>
-                  <span className="font-medium text-foreground">{hours}h</span>
-                </div>
-                <div className="mt-1 flex items-center justify-between">
-                  <span className="text-sm font-medium text-foreground">Estimated total pay</span>
-                  <span className="text-xl font-bold text-primary">{formatNaira(totalKobo)}</span>
-                </div>
-              </div>
+              {totalKobo > 0 ? (
+                <FeeBreakdown
+                  rows={breakdownRows}
+                  total={{ label: 'You pay when you post', value: formatNaira(chargeKobo) }}
+                  note={`The professional receives ${formatNaira(professionalNetKobo)} after their own ${feePercent(PROFESSIONAL_FEE_RATE)}% Locumii fee. Cancel before anyone is booked and you're refunded, minus Paystack's processing fee.`}
+                />
+              ) : (
+                <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+                  Pick a date, time and hourly rate to see what you'll pay.
+                </p>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -346,8 +366,12 @@ function PostShift() {
       <div className="fixed inset-x-0 bottom-16 z-30 border-t border-border bg-background px-4 py-3 md:bottom-0">
         <div className="mx-auto flex max-w-4xl items-center gap-3">
           <div className="hidden flex-1 sm:block">
-            <p className="text-xs text-muted-foreground">You pay upfront via Paystack</p>
-            <p className="text-sm font-bold text-primary">{formatNaira(totalKobo)}</p>
+            <p className="text-xs text-muted-foreground">
+              You pay upfront via Paystack, incl. {feePercent(FACILITY_FEE_RATE)}% Locumii fee
+            </p>
+            <p className="font-mono text-base font-bold text-foreground tabular-nums">
+              {formatNaira(chargeKobo)}
+            </p>
           </div>
           <Button type="button" size="lg" className="w-full sm:w-auto" onClick={handlePublish} disabled={paying}>
             <Rocket className="size-4" aria-hidden="true" />
@@ -362,14 +386,23 @@ function PostShift() {
         title="Confirm payment"
         message={
           totalKobo > 0
-            ? `You'll be charged ${formatNaira(totalKobo)} now for this job (${hours}h). The ${COMMISSION_RATE * 100}% platform fee is deducted from the professional's payout of ${formatNaira(calculateNet(totalKobo))}, not added on top.`
+            ? `You'll be charged ${formatNaira(chargeKobo)} now through Paystack. Locumii holds it until both sides confirm the job is done.`
             : ''
         }
-        confirmLabel="Confirm & pay"
+        confirmLabel={`Pay ${formatNaira(chargeKobo)}`}
         busy={paying}
         onConfirm={handleConfirmPay}
         onCancel={() => setShowSummary(false)}
-      />
+      >
+        {totalKobo > 0 && (
+          <FeeBreakdown
+            tone="plain"
+            rows={breakdownRows}
+            total={{ label: 'Total today', value: formatNaira(chargeKobo) }}
+            note={`The professional receives ${formatNaira(professionalNetKobo)}.`}
+          />
+        )}
+      </ConfirmModal>
     </div>
   );
 }

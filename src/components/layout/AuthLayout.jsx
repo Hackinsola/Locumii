@@ -9,7 +9,7 @@ import Logo from '@/components/layout/Logo';
 const POINTS = [
   { icon: BadgeCheck, text: 'Verified professionals and facilities only.' },
   { icon: Lock, text: 'Payments held in escrow until both sides confirm.' },
-  { icon: Wallet, text: 'Paid to your bank within 24 hours — a flat 10%.' },
+  { icon: Wallet, text: 'Paid to your bank within 24 hours. 10% fee from each side, nothing hidden.' },
 ];
 
 function AuthLayout({ title, description, children, footer }) {

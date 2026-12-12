@@ -28,7 +28,7 @@ function StatCard({ label, value, icon: Icon, accent = false }) {
           <span
             className={cn(
               'flex size-9 shrink-0 items-center justify-center rounded-full',
-              accent ? 'bg-brand-accent/15 text-brand-accent' : 'bg-primary/15 text-primary'
+              accent ? 'bg-brand-accent/15 text-brand-accent' : 'bg-primary/15 text-primary-ink'
             )}
           >
             <Icon className="size-4" aria-hidden="true" />
@@ -46,7 +46,7 @@ function QueueRow({ icon: Icon, label, description, count, onClick }) {
       onClick={onClick}
       className="flex w-full items-center gap-3 py-3 text-left transition-colors hover:opacity-80"
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary-ink">
         <Icon className="size-4" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">

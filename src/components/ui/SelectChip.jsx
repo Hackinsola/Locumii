@@ -12,7 +12,7 @@ function SelectChip({ selected = false, onClick, children, className }) {
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-all duration-150 active:scale-95',
         selected
-          ? 'border-primary bg-primary/10 text-primary'
+          ? 'border-primary bg-primary/10 text-primary-ink'
           : 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground',
         className
       )}

@@ -123,7 +123,7 @@ function Onboarding() {
           }}
         />
         <div className="relative flex flex-col items-center gap-3 px-4 pt-10 pb-2 text-center">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary-ink">
             <Building2 className="size-7" aria-hidden="true" />
           </span>
           <div>
@@ -159,10 +159,10 @@ function Onboarding() {
                         <Check className="size-3" aria-hidden="true" />
                       </span>
                     )}
-                    <span className={cn('flex size-11 items-center justify-center rounded-xl', selected ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground')}>
+                    <span className={cn('flex size-11 items-center justify-center rounded-xl', selected ? 'bg-primary/15 text-primary-ink' : 'bg-muted text-muted-foreground')}>
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
-                    <span className={cn('text-sm font-medium', selected ? 'text-primary' : 'text-foreground')}>
+                    <span className={cn('text-sm font-medium', selected ? 'text-primary-ink' : 'text-foreground')}>
                       {item.label}
                     </span>
                   </button>
@@ -216,7 +216,7 @@ function Onboarding() {
             <Card className="border-primary/30">
               <CardContent className="flex flex-col gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-primary/15 text-primary">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-primary/15 text-primary-ink">
                     <ShieldCheck className="size-4" aria-hidden="true" />
                   </span>
                   <div>

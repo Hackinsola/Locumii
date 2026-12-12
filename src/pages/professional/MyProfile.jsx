@@ -62,7 +62,7 @@ function AccountRow({ icon: Icon, label, onClick }) {
       onClick={onClick}
       className="flex w-full items-center gap-3 py-3 text-left transition-colors hover:opacity-80"
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary-ink">
         <Icon className="size-4" aria-hidden="true" />
       </span>
       <span className="flex-1 text-sm font-medium text-foreground">{label}</span>
@@ -243,7 +243,7 @@ function MyProfile() {
               />
               <label
                 htmlFor="my-profile-avatar-input"
-                className="cursor-pointer text-xs font-medium text-primary underline-offset-2 hover:underline"
+                className="cursor-pointer text-xs font-medium text-primary-ink underline-offset-2 hover:underline"
               >
                 {uploadingAvatar
                   ? 'Uploading…'
@@ -294,7 +294,7 @@ function MyProfile() {
               <button
                 type="button"
                 onClick={() => navigate('/professional/availability')}
-                className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                className="text-xs font-medium text-primary-ink underline-offset-4 hover:underline"
               >
                 Edit
               </button>

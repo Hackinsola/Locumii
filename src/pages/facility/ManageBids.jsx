@@ -12,12 +12,14 @@ import EmptyState from '@/components/ui/EmptyState';
 import { PROFESSIONAL_SPECIALTIES } from '@/constants/options';
 import { useAcceptBid, useShiftBids } from '@/hooks/useBids';
 import { avatarUrl } from '@/hooks/useProfile';
-import { useShift } from '@/hooks/useShifts';
+import { useShift, useShiftPaymentInfo } from '@/hooks/useShifts';
 import { useConfirmCompletion, useShiftConfirmation } from '@/hooks/useShiftConfirmation';
 import { useShiftRating, useSubmitRating } from '@/hooks/useRatings';
-import { useReleasePayment, useShiftTransaction } from '@/hooks/usePayments';
+import { usePayForBid, useReleasePayment, useShiftTransaction } from '@/hooks/usePayments';
 import RatingForm from '@/components/ratings/RatingForm';
-import { formatNaira } from '@/utils/money';
+import FeeBreakdown from '@/components/payments/FeeBreakdown';
+import { FACILITY_FEE_RATE } from '@/constants/fees';
+import { calculateNet, feePercent, formatNaira } from '@/utils/money';
 import { formatLongDate } from '@/utils/dateTime';
 import { cn } from '@/lib/utils';
 import PageContainer from '@/components/layout/PageContainer';
@@ -41,7 +43,10 @@ function ManageBids() {
   const navigate = useNavigate();
   const { shift, refetch: refetchShift } = useShift(shiftId);
   const { bids, loading, error, refetch: refetchBids } = useShiftBids(shiftId);
-  const { acceptBid, loading: accepting } = useAcceptBid();
+  const { acceptBid, loading: acceptingDirect } = useAcceptBid();
+  const { payForBid, loading: paying } = usePayForBid();
+  const { info: payment, refetch: refetchPayment } = useShiftPaymentInfo(shiftId);
+  const accepting = acceptingDirect || paying;
   const { confirmation, refetch: refetchConfirmation } = useShiftConfirmation(shiftId);
   const { confirm, loading: confirming } = useConfirmCompletion();
   const { rating, refetch: refetchRating } = useShiftRating(shiftId);
@@ -54,6 +59,13 @@ function ManageBids() {
   const [pendingAccept, setPendingAccept] = useState(null);
 
   const shiftOpen = shift?.status === 'open';
+  // Pay after someone accepts (045): a shift posted for free has no payment yet, so
+  // accepting someone means paying for it. Shifts paid at posting (before the
+  // change) are accepted directly, as before.
+  const needsPayment = shiftOpen && payment != null && !payment.paystack_reference;
+  const rateKobo = payment?.pay_rate_naira ?? shift?.pay_rate_naira ?? 0;
+  const feeKobo = payment?.facility_fee_naira ?? Math.round(rateKobo * FACILITY_FEE_RATE);
+  const chargeKobo = rateKobo + feeKobo;
   const acceptedProfessionalId = bids.find((bid) => bid.status === 'accepted')?.professional_id ?? null;
 
   async function handleSubmitRating(score, comment) {
@@ -73,15 +85,27 @@ function ManageBids() {
 
   async function handleConfirmAccept() {
     setActionError(null);
-    const { error: acceptError } = await acceptBid(pendingAccept.id);
-    if (acceptError) {
-      setActionError(acceptError.message ?? 'Could not accept this application. Please try again.');
-      setPendingAccept(null);
-      return;
-    }
+    const bid = pendingAccept;
     setPendingAccept(null);
+    if (needsPayment) {
+      const result = await payForBid({ bidId: bid.id, chargeKobo });
+      if (result.cancelled) {
+        setActionError('Payment cancelled. Nobody has been accepted yet.');
+        return;
+      }
+      if (result.error) {
+        setActionError(result.error.message ?? 'Payment could not be completed. Please try again.');
+      }
+    } else {
+      const { error: acceptError } = await acceptBid(bid.id);
+      if (acceptError) {
+        setActionError(acceptError.message ?? 'Could not accept this application. Please try again.');
+        return;
+      }
+    }
     refetchBids();
     refetchShift();
+    refetchPayment();
   }
 
   function professionalName(bid) {
@@ -263,7 +287,7 @@ function ManageBids() {
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   {shiftOpen && bid.status === 'pending' ? (
                     <Button size="sm" onClick={() => setPendingAccept(bid)} disabled={accepting}>
-                      Accept
+                      {needsPayment ? 'Accept and pay' : 'Accept'}
                     </Button>
                   ) : (
                     <span
@@ -286,17 +310,31 @@ function ManageBids() {
 
       <ConfirmModal
         isOpen={Boolean(pendingAccept)}
-        title="Accept this application?"
+        title={needsPayment ? `Accept and pay for ${professionalName(pendingAccept ?? {})}?` : 'Accept this application?'}
         message={
           pendingAccept
-            ? `Accepting ${professionalName(pendingAccept)} will decline all other applications on this job.`
+            ? needsPayment
+              ? `You pay ${formatNaira(chargeKobo)} through Paystack now. Locumii holds it until you both confirm the job is done. Accepting declines the other applications.`
+              : `Accepting ${professionalName(pendingAccept)} will decline all other applications on this job.`
             : ''
         }
-        confirmLabel="Accept"
+        confirmLabel={needsPayment ? `Pay ${formatNaira(chargeKobo)}` : 'Accept'}
         busy={accepting}
         onConfirm={handleConfirmAccept}
         onCancel={() => setPendingAccept(null)}
-      />
+      >
+        {needsPayment && pendingAccept && (
+          <FeeBreakdown
+            tone="plain"
+            rows={[
+              { label: 'Shift pay', value: formatNaira(rateKobo) },
+              { label: `Locumii fee (${feePercent(FACILITY_FEE_RATE)}%)`, value: formatNaira(feeKobo) },
+            ]}
+            total={{ label: 'You pay now', value: formatNaira(chargeKobo) }}
+            note={`${professionalName(pendingAccept)} receives ${formatNaira(calculateNet(rateKobo))} after their own fee.`}
+          />
+        )}
+      </ConfirmModal>
     </PageContainer>
   );
 }

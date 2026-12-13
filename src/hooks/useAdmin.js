@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { selectWithFallback } from '@/lib/schemaFallback';
 
 const PAGE_SIZE = 20;
 
@@ -30,11 +31,11 @@ export function useAdminDashboard() {
             .select('user_id', { count: 'exact', head: true })
             .eq('is_verified', false),
           supabase.from('users').select('id', { count: 'exact', head: true }),
-          supabase
-            .from('transactions')
-            .select('commission_naira')
-            .eq('status', 'released')
-            .range(0, 999),
+          selectWithFallback(
+            (select) => supabase.from('transactions').select(select).eq('status', 'released').range(0, 999),
+            'commission_naira, facility_fee_naira',
+            'facility_fee_naira'
+          ),
         ]);
 
       for (const result of [pendingCredentials, pendingFacilities, totalUsers, releasedTransactions]) {
@@ -44,7 +45,8 @@ export function useAdminDashboard() {
       }
 
       const totalRevenue = (releasedTransactions.data ?? []).reduce(
-        (sum, row) => sum + (row.commission_naira ?? 0),
+        // Both sides of the platform fee: professional (commission) + facility.
+        (sum, row) => sum + (row.commission_naira ?? 0) + (row.facility_fee_naira ?? 0),
         0
       );
 

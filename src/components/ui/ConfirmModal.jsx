@@ -9,7 +9,8 @@ import {
 } from '@/components/ui/dialog';
 
 // Generic confirmation dialog for approve/reject/suspend actions. Dumb component:
-// the parent owns open state and the confirm/cancel handlers.
+// the parent owns open state and the confirm/cancel handlers. Optional `children`
+// render between the message and the buttons (e.g. a payment breakdown).
 function ConfirmModal({
   isOpen,
   title,
@@ -19,6 +20,7 @@ function ConfirmModal({
   onCancel,
   isDestructive = false,
   busy = false,
+  children,
 }) {
   function handleOpenChange(open) {
     if (!open) {
@@ -33,6 +35,7 @@ function ConfirmModal({
           <DialogTitle>{title}</DialogTitle>
           {message && <DialogDescription>{message}</DialogDescription>}
         </DialogHeader>
+        {children}
         <DialogFooter>
           <Button variant="outline" onClick={onCancel} disabled={busy}>
             Cancel

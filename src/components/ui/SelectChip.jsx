@@ -10,9 +10,9 @@ function SelectChip({ selected = false, onClick, children, className }) {
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-all duration-150 active:scale-95',
+        'inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border px-3.5 py-2 text-sm font-medium transition-all duration-150 active:scale-95',
         selected
-          ? 'border-primary bg-primary/10 text-primary'
+          ? 'border-primary bg-primary font-semibold text-primary-foreground'
           : 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground',
         className
       )}

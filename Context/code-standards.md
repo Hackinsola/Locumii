@@ -87,7 +87,7 @@ These standards apply to every file in this codebase. They are not preferences. 
 - **The Paystack inline popup is the only payment UI on the frontend.** Do not build a custom card form. Do not redirect to an external payment page. Use the official Paystack inline script loaded via `src/lib/paystack.js`.
 - **Every Paystack payment reference is stored in the `shifts` table before the popup opens.** Generate the reference server-side (or use a UUID on the client), write it to `shifts.paystack_reference`, then open the popup with that reference. This ensures the reference exists in the database regardless of whether the popup closes normally or unexpectedly.
 - **Verify every payment server-side before treating it as complete.** After the Paystack popup fires its success callback, call the Paystack Verify Transaction endpoint from an Edge Function before updating the shift status to `filled`. Never trust the client-side callback alone.
-- **Commission is always 10% of gross amount, calculated server-side.** The `release-payment` Edge Function computes `commission_naira = Math.round(gross * 0.10)` and `net_amount_naira = gross - commission_naira`. This calculation never happens on the frontend.
+- **Locumii takes 10% from each side, calculated server-side (decision 2026-12-12).** `verify-payment` requires the facility's charge to equal `pay_rate + Math.round(pay_rate * 0.10)` and stores the fee as `shifts.facility_fee_naira`. `release-payment` computes `commission_naira = Math.round(gross * 0.10)` (the professional's fee), `net_amount_naira = gross - commission_naira`, and copies the shift's `facility_fee_naira` onto the transaction. The frontend only previews these numbers through `src/utils/money.js` and the rates in `src/constants/fees.js`.
 
 -----
 

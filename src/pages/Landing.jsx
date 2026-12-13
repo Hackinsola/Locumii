@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BadgeCheck,
+  Building2,
   CalendarClock,
   ChevronDown,
   Lock,
@@ -15,7 +16,18 @@ import { Button } from '@/components/ui/button';
 import Logo from '@/components/layout/Logo';
 import Reveal from '@/components/layout/Reveal';
 import StatusBadge from '@/components/shifts/StatusBadge';
+import FeeBreakdown from '@/components/payments/FeeBreakdown';
 import { useWaitlistCount } from '@/hooks/useWaitlist';
+import {
+  calculateCommission,
+  calculateFacilityFee,
+  calculateFacilityTotal,
+  calculateNet,
+  feePercent,
+  formatNaira,
+  nairaToKobo,
+} from '@/utils/money';
+import { FACILITY_FEE_RATE, PROFESSIONAL_FEE_RATE } from '@/constants/fees';
 
 // Only surface the live waitlist count once it's a confident number; below this we
 // keep the qualitative line so a tiny early list never reads as weak social proof.
@@ -123,7 +135,7 @@ const AVATARS = [
 function ValueCard({ icon: Icon, title, children }) {
   return (
     <div className="group flex flex-col gap-2 rounded-xl border border-border bg-card p-5 transition duration-200 hover:-translate-y-0.5 hover:border-brand-green/30 hover:shadow-md">
-      <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-110">
+      <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary-ink transition-transform duration-200 group-hover:scale-110">
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <h3 className="mt-1 text-base font-semibold text-foreground">{title}</h3>
@@ -159,7 +171,7 @@ function MockStat({ label, value, icon: Icon, accent = false }) {
           </span>
         </div>
         <span
-          className={`flex size-6 shrink-0 items-center justify-center rounded-md ${accent ? 'bg-brand-accent/10 text-brand-accent' : 'bg-primary/10 text-primary'}`}
+          className={`flex size-6 shrink-0 items-center justify-center rounded-md ${accent ? 'bg-brand-accent/10 text-brand-accent' : 'bg-primary/10 text-primary-ink'}`}
         >
           <Icon className="size-3.5" aria-hidden="true" />
         </span>
@@ -288,7 +300,7 @@ function CountStat({ value, prefix = '', suffix = '', label }) {
 // Honest capability stats (not user counts) — confident, concrete, and true today.
 const PROOF_STATS = [
   { value: 24, suffix: 'h', label: 'Typical payout' },
-  { value: 10, suffix: '%', label: 'Flat platform fee' },
+  { value: 10, suffix: '%', label: 'Fee on each side' },
   { value: 48, suffix: 'h', label: 'Credential review' },
   { value: 4, suffix: '', label: 'Specialties covered' },
 ];
@@ -317,12 +329,68 @@ function TrustStrip() {
   );
 }
 
+// Worked pricing example for the two-sided fee. Amounts derive from the shared fee
+// constants, so the landing page can never disagree with what checkout charges.
+const PRICING_EXAMPLE_KOBO = nairaToKobo(20000);
+
+function PricingSection() {
+  const shiftPay = formatNaira(PRICING_EXAMPLE_KOBO);
+  const facilityPercent = feePercent(FACILITY_FEE_RATE);
+  const professionalPercent = feePercent(PROFESSIONAL_FEE_RATE);
+  return (
+    <section id="pricing" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pb-16 sm:px-6 sm:pb-20">
+      <Reveal>
+        <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Simple pricing: {facilityPercent}% from each side
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Free to join and free to browse. Locumii only earns when a shift is booked and done.
+        </p>
+      </Reveal>
+      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        <Reveal className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-center gap-2">
+            <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary-ink">
+              <Building2 className="size-4" aria-hidden="true" />
+            </span>
+            <h3 className="text-base font-semibold text-foreground">Facilities pay shift + {facilityPercent}%</h3>
+          </div>
+          <FeeBreakdown
+            rows={[
+              { label: 'Shift pay you set', value: shiftPay },
+              { label: `Locumii fee (${facilityPercent}%)`, value: formatNaira(calculateFacilityFee(PRICING_EXAMPLE_KOBO)) },
+            ]}
+            total={{ label: 'You pay when you accept someone', value: formatNaira(calculateFacilityTotal(PRICING_EXAMPLE_KOBO)) }}
+            note="Held by Locumii until both sides confirm. Cancel before anyone is booked and it comes back, minus Paystack's processing fee."
+          />
+        </Reveal>
+        <Reveal delay={120} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-center gap-2">
+            <span className="flex size-9 items-center justify-center rounded-lg bg-brand-accent/10 text-brand-accent">
+              <Wallet className="size-4" aria-hidden="true" />
+            </span>
+            <h3 className="text-base font-semibold text-foreground">Professionals keep shift − {professionalPercent}%</h3>
+          </div>
+          <FeeBreakdown
+            rows={[
+              { label: 'Shift pay', value: shiftPay },
+              { label: `Locumii fee (${professionalPercent}%)`, value: `−${formatNaira(calculateCommission(PRICING_EXAMPLE_KOBO))}` },
+            ]}
+            total={{ label: 'Paid to your bank', value: formatNaira(calculateNet(PRICING_EXAMPLE_KOBO)) }}
+            note="Within 24 hours of both sides confirming the shift. Shown on every shift before you bid."
+          />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 // Objection-killers, answered with concrete specifics (real councils, licence
 // bodies, timeframes and fee mechanics) rather than vague reassurance.
 const FAQ_ITEMS = [
   {
     q: 'How fast do I get paid?',
-    a: 'Funds are released to your bank within 24 hours of both sides confirming the shift is done. A flat 10% platform fee is deducted at payout — no hidden charges, no waiting weeks for an invoice.',
+    a: 'Funds are released to your bank within 24 hours of both sides confirming the shift is done. Locumii’s 10% fee is deducted at payout, so a ₦20,000 shift pays you ₦18,000. No hidden charges, no waiting weeks for an invoice.',
   },
   {
     q: 'How are professionals verified?',
@@ -330,11 +398,11 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Is my payment protected?',
-    a: 'Yes. Facilities pay the posted rate upfront into escrow the moment a shift goes live. The money is only released to the professional after both parties confirm the shift was completed — so no one ever pays for work that did not happen.',
+    a: 'Yes. Posting a shift is free. When a facility accepts a professional, it pays the shift rate plus Locumii’s 10% fee, and Locumii holds it. The money is only released to the professional after both parties confirm the shift was completed — so no one ever pays for work that did not happen.',
   },
   {
-    q: 'What does the 10% fee cover?',
-    a: 'Credential verification, escrow handling, Paystack processing and dispute support. The facility pays the rate it posts; the professional receives that rate minus the flat 10%. No subscriptions, no per-post charges, no card on file.',
+    q: 'How much does Locumii charge?',
+    a: '10% from each side, and nothing else. On a ₦20,000 shift the facility pays ₦22,000 and the professional receives ₦18,000. The fee covers credential checks, holding the payment, Paystack processing and dispute support. No subscriptions, no per-post charges, no card on file.',
   },
   {
     q: 'Where is Locumii available?',
@@ -414,6 +482,7 @@ function Landing() {
           <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 md:flex">
             {[
               { href: '#how', label: 'How it works' },
+              { href: '#pricing', label: 'Pricing' },
               { href: '#professionals', label: 'For professionals' },
               { href: '#facilities', label: 'For facilities' },
               { href: '#faq', label: 'FAQ' },
@@ -592,7 +661,7 @@ function Landing() {
                 Filter open shifts by city, role, date and minimum pay — no group chats to scroll.
               </ValueCard>
               <ValueCard icon={Wallet} title="Paid to your bank">
-                Funds land within 24 hours of confirmation — a flat 10% fee, no surprises.
+                Funds land within 24 hours of confirmation. Locumii keeps 10% of the shift pay, shown before you bid.
               </ValueCard>
               <ValueCard icon={BadgeCheck} title="A verified badge">
                 Upload your MDCN, PCN, NMCN or MLSCN licence, NYSC cert and ID once — approved in
@@ -622,7 +691,7 @@ function Landing() {
                 Every bidder is admin-verified, with licences and ratings on their profile.
               </ValueCard>
               <ValueCard icon={Lock} title="Escrow protection">
-                Pay upfront into escrow; funds release only after both sides confirm completion.
+                Post for free, pay the shift plus a 10% fee when you accept someone; funds release only after both sides confirm completion.
               </ValueCard>
               <ValueCard icon={Star} title="No more no-shows">
                 Check-in and dual confirmation keep every shift accountable.
@@ -649,7 +718,7 @@ function Landing() {
             {
               number: '02',
               title: 'Post or bid on shifts',
-              body: 'Facilities post and pay into escrow; professionals browse and bid in a single tap.',
+              body: 'Facilities post for free and pay into escrow when they accept someone; professionals browse and bid in a single tap.',
             },
             {
               number: '03',
@@ -665,6 +734,9 @@ function Landing() {
           ))}
         </div>
       </section>
+
+      {/* ── Pricing: the two-sided fee, shown with a worked example ─────── */}
+      <PricingSection />
 
       {/* ── Mission note ──────────────────────────────────────────────── */}
       <section className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6 sm:pb-20">

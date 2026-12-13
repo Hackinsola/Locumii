@@ -1,15 +1,9 @@
-// Standard page header: a bold title (optionally with a subtitle) on the left and an
-// optional actions node (buttons) on the right — the Uvodo "Create product" pattern.
-function PageHeader({ title, subtitle, actions }) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
-      </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-    </div>
-  );
+import HeaderBand from '@/components/layout/HeaderBand';
+
+// Standard page header: the dark Locumii band with a bold title, an optional
+// subtitle and optional actions (buttons) on the right.
+function PageHeader({ title, subtitle, actions, aside }) {
+  return <HeaderBand title={title} subtitle={subtitle} actions={actions} aside={aside} />;
 }
 
 export default PageHeader;

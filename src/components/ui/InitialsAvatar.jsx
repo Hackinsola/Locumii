@@ -26,7 +26,7 @@ function InitialsAvatar({ name, src, size = 'md', tone = 'brand', className }) {
     xl: 'size-20 text-2xl',
   };
   const tones = {
-    brand: 'bg-primary/15 text-primary',
+    brand: 'bg-primary/15 text-primary-ink',
     accent: 'bg-brand-accent/15 text-brand-accent',
     neutral: 'bg-muted text-muted-foreground',
   };

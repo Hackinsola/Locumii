@@ -17,7 +17,7 @@ function Sidebar({ links, roleLabel, onSignOut }) {
 
       {roleLabel && (
         <div className="px-6 pb-2">
-          <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-primary">
+          <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-primary-ink">
             {roleLabel}
           </span>
         </div>
@@ -34,7 +34,7 @@ function Sidebar({ links, roleLabel, onSignOut }) {
                 cn(
                   'flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
                   isActive
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-primary/10 text-primary-ink'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 )
               }
@@ -53,7 +53,7 @@ function Sidebar({ links, roleLabel, onSignOut }) {
             cn(
               'flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
               isActive
-                ? 'bg-primary/10 text-primary'
+                ? 'bg-primary/10 text-primary-ink'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             )
           }

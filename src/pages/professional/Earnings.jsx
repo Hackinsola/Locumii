@@ -219,9 +219,16 @@ function Earnings() {
                       {facility?.facility_name ?? 'Facility'} · {formatDate(txn.released_at)}
                     </span>
                   </div>
-                  <span className="font-mono text-sm font-semibold text-brand-accent">
-                    {formatNaira(txn.net_amount_naira)}
-                  </span>
+                  <div className="flex flex-col items-end gap-0.5">
+                    <span className="font-mono text-sm font-semibold text-brand-accent">
+                      {formatNaira(txn.net_amount_naira)}
+                    </span>
+                    {txn.gross_amount_naira > 0 && (
+                      <span className="text-xs text-muted-foreground">
+                        {formatNaira(txn.gross_amount_naira)} shift − {formatNaira(txn.commission_naira)} fee
+                      </span>
+                    )}
+                  </div>
                 </div>
               );
             })}

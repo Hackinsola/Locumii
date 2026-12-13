@@ -31,8 +31,9 @@ import {
   formatDurationHours,
   shiftDurationHours,
 } from '@/utils/dateTime';
-import { calculateNet, formatNaira } from '@/utils/money';
-import { COMMISSION_RATE } from '@/constants/fees';
+import { calculateCommission, calculateNet, feePercent, formatNaira } from '@/utils/money';
+import { PROFESSIONAL_FEE_RATE } from '@/constants/fees';
+import FeeBreakdown from '@/components/payments/FeeBreakdown';
 import { cn } from '@/lib/utils';
 import PageContainer from '@/components/layout/PageContainer';
 
@@ -62,7 +63,7 @@ function Banner({ tone, icon: Icon, children }) {
 function InfoTile({ icon: Icon, label, value }) {
   return (
     <div className="flex flex-col gap-1 rounded-xl bg-muted px-4 py-3">
-      <Icon className="size-4 text-primary" aria-hidden="true" />
+      <Icon className="size-4 text-primary-ink" aria-hidden="true" />
       <span className="text-xs text-muted-foreground">{label}</span>
       <span className="text-sm font-semibold text-foreground">{value}</span>
     </div>
@@ -263,18 +264,17 @@ function ShiftDetail() {
                 <InfoTile icon={Banknote} label="Rate" value={`${hourly}/hr`} />
               </div>
 
-              <div className="rounded-xl bg-primary/10 px-4 py-3 text-center">
-                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  Estimated total pay
-                </p>
-                <p className="text-2xl font-bold text-primary">
-                  {formatNaira(shift.pay_rate_naira)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  You earn {formatNaira(calculateNet(shift.pay_rate_naira))} after the{' '}
-                  {COMMISSION_RATE * 100}% platform fee
-                </p>
-              </div>
+              <FeeBreakdown
+                rows={[
+                  { label: 'Shift pay', value: formatNaira(shift.pay_rate_naira) },
+                  {
+                    label: `Locumii fee (${feePercent(PROFESSIONAL_FEE_RATE)}%)`,
+                    value: `−${formatNaira(calculateCommission(shift.pay_rate_naira))}`,
+                  },
+                ]}
+                total={{ label: 'You take home', value: formatNaira(calculateNet(shift.pay_rate_naira)) }}
+                note="Paid to your linked bank account once you and the facility both confirm the shift is done."
+              />
 
               {shift.requirements && (
                 <div className="flex flex-col gap-1">

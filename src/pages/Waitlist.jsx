@@ -51,14 +51,14 @@ function Waitlist() {
         title="You're on the list"
         description="Thanks for your interest in Locumii."
         footer={
-          <Link to="/" className="text-primary underline-offset-4 hover:underline">
+          <Link to="/" className="text-primary-ink underline-offset-4 hover:underline">
             Back to home
           </Link>
         }
       >
         <div className="flex flex-col gap-4">
           <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-6 text-center">
-            <CheckCircle2 className="size-9 text-primary" aria-hidden="true" />
+            <CheckCircle2 className="size-9 text-primary-ink" aria-hidden="true" />
             {position !== null && (
               <p className="font-mono text-3xl font-bold tracking-tight text-foreground">
                 You&rsquo;re #{position} in line
@@ -102,7 +102,7 @@ function Waitlist() {
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/auth/login" className="text-primary underline-offset-4 hover:underline">
+          <Link to="/auth/login" className="text-primary-ink underline-offset-4 hover:underline">
             Sign in
           </Link>
         </>

@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, Clock, Plus, Users, Wallet } from 'lucide-react';
+import { Briefcase, Clock, MapPin, Plus, Users, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import InitialsAvatar from '@/components/ui/InitialsAvatar';
 import SectionLabel from '@/components/ui/SectionLabel';
 import EmptyState from '@/components/ui/EmptyState';
 import NoticeBanner from '@/components/dashboard/NoticeBanner';
@@ -11,6 +10,7 @@ import RatingPromptBanner from '@/components/ratings/RatingPromptBanner';
 import FacilityShiftCard from '@/components/shifts/FacilityShiftCard';
 import Reveal from '@/components/layout/Reveal';
 import PageContainer from '@/components/layout/PageContainer';
+import HeaderBand from '@/components/layout/HeaderBand';
 import StatTile from '@/components/ui/StatTile';
 import { useFacilityDashboard } from '@/hooks/useDashboard';
 import { usePendingRatings } from '@/hooks/useRatings';
@@ -30,33 +30,32 @@ function Dashboard() {
 
   return (
     <PageContainer>
-      {/* Welcome header */}
-      <div className="relative">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-8 -left-6 size-40 rounded-full"
-          style={{
-            background:
-              'radial-gradient(closest-side, color-mix(in oklab, var(--primary) 15%, transparent), transparent)',
-          }}
-        />
-        <div className="relative flex items-center gap-3">
-          <InitialsAvatar name={profile?.facility_name} size="lg" />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted-foreground">Welcome back</p>
-            <h1 className="truncate text-xl font-bold tracking-tight text-foreground">
-              {profile?.facility_name ?? 'Your clinic'}
-            </h1>
-          </div>
-          <Button
-            size="icon-lg"
-            aria-label="Post a job"
-            onClick={() => navigate('/facility/post-shift')}
-          >
-            <Plus className="size-5" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
+      <HeaderBand
+        aside="Welcome back"
+        title={profile?.facility_name ?? 'Your clinic'}
+        subtitle="Find someone nearby now, or post a shift for later."
+        actions={
+          <>
+            <Button
+              size="sm"
+              className="bg-brand-green text-brand-primary hover:bg-brand-green/90"
+              onClick={() => navigate('/facility/nearby')}
+            >
+              <MapPin className="size-4" aria-hidden="true" />
+              Find nearby
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              onClick={() => navigate('/facility/post-shift')}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Post a shift
+            </Button>
+          </>
+        }
+      />
 
       {pending.length > 0 && <RatingPromptBanner pending={pending} onRefetch={refetchPending} />}
 
@@ -117,16 +116,16 @@ function Dashboard() {
         ))}
       </div>
 
-      {/* Need more doctors CTA */}
+      {/* Need someone now CTA */}
       <Card className="border-primary/30 bg-primary/5">
         <CardContent className="flex flex-col gap-2">
-          <h3 className="text-base font-bold text-foreground">Need more doctors?</h3>
+          <h3 className="text-base font-bold text-foreground">Need someone today?</h3>
           <p className="text-sm text-muted-foreground">
-            Post a new job to find qualified locum professionals in your area.
+            See verified doctors and nurses near you who are free, and send one a request.
           </p>
-          <Button className="mt-1 w-full" onClick={() => navigate('/facility/post-shift')}>
-            <Plus className="size-4" aria-hidden="true" />
-            Create job posting
+          <Button className="mt-1 w-full" onClick={() => navigate('/facility/nearby')}>
+            <MapPin className="size-4" aria-hidden="true" />
+            See who is nearby
           </Button>
         </CardContent>
       </Card>

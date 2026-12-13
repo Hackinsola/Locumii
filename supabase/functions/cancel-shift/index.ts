@@ -99,8 +99,12 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Only an open (unfilled) shift can be cancelled.' }, 409);
   }
 
-  // Refund the original collection minus Paystack's fees, when there is one.
-  if (shift.paystack_reference) {
+  // Refund the original collection minus Paystack's fees, when there is one. The
+  // collection is the shift rate + the 10% facility fee; the shift was never filled,
+  // so the facility fee is refunded too (only Paystack's own fee is kept back).
+  // A shift posted under pay-after-accept (045) has no payment to refund, and a
+  // test-mode post (SIMULATED- reference) was never charged.
+  if (shift.paystack_reference && !shift.paystack_reference.startsWith('SIMULATED-')) {
     let verify: { status?: boolean; data?: { status?: string; amount?: number; fees?: number } };
     try {
       verify = await paystackFetch(

@@ -8,7 +8,8 @@ import {
   shiftDurationHours,
   formatDurationHours,
 } from '@/utils/dateTime';
-import { formatNaira } from '@/utils/money';
+import { calculateNet, feePercent, formatNaira } from '@/utils/money';
+import { PROFESSIONAL_FEE_RATE } from '@/constants/fees';
 import { cn } from '@/lib/utils';
 
 function single(embedded) {
@@ -16,8 +17,8 @@ function single(embedded) {
 }
 
 // One job in a list — the LAI "clinic card": a circular facility mark, the facility
-// name over the role, a calendar/clock meta row, and the pay in brand green with the
-// per-hour breakdown beside it. Dumb presentational component: pass an embedded shift.
+// name over the role, a calendar/clock meta row, the shift pay with the per-hour
+// breakdown beside it, and what the professional takes home after their fee. Dumb presentational component: pass an embedded shift.
 //   `urgent`  — red top ribbon + ring (e.g. shifts starting very soon)
 //   `badge`   — show the shift StatusBadge (used in My Jobs, hidden in the open feed)
 //   `footer`  — extra trailing node under the card body (e.g. a bid-status line)
@@ -68,7 +69,7 @@ function ShiftCard({ shift, urgent = false, badge = false, footer }) {
           </div>
 
           <div className="flex items-baseline gap-2">
-            <span className="text-base font-bold text-primary">
+            <span className="font-mono text-base font-bold text-foreground tabular-nums">
               {formatNaira(shift.pay_rate_naira)}
             </span>
             {hourly && (
@@ -77,6 +78,11 @@ function ShiftCard({ shift, urgent = false, badge = false, footer }) {
               </span>
             )}
           </div>
+          <p className="text-xs text-muted-foreground">
+            You take home{' '}
+            <span className="font-medium text-primary-ink">{formatNaira(calculateNet(shift.pay_rate_naira))}</span>{' '}
+            after the {feePercent(PROFESSIONAL_FEE_RATE)}% Locumii fee
+          </p>
 
           {footer}
         </div>

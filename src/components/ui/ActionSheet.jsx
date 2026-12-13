@@ -60,7 +60,7 @@ function ActionSheet({ open, onClose, title, description, actions = [] }) {
             const Icon = action.icon;
             const cls = cn(
               'flex items-center justify-center gap-2 border-t border-border px-5 py-3.5 text-sm font-medium transition-colors hover:bg-muted',
-              action.tone === 'danger' ? 'text-destructive' : 'text-primary'
+              action.tone === 'danger' ? 'text-destructive' : 'text-primary-ink'
             );
             const inner = (
               <>

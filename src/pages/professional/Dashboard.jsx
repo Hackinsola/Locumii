@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { MapPin, Navigation, SearchX, Wallet } from 'lucide-react';
+import { CalendarClock, Inbox, MapPin, Navigation, SearchX, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import InitialsAvatar from '@/components/ui/InitialsAvatar';
 import EmptyState from '@/components/ui/EmptyState';
@@ -9,6 +9,7 @@ import NoticeBanner from '@/components/dashboard/NoticeBanner';
 import RatingPromptBanner from '@/components/ratings/RatingPromptBanner';
 import Reveal from '@/components/layout/Reveal';
 import PageContainer from '@/components/layout/PageContainer';
+import HeaderBand from '@/components/layout/HeaderBand';
 import { useAuth } from '@/hooks/useAuth';
 import { avatarUrl, useProfessionalProfile } from '@/hooks/useProfile';
 import { useOpenShifts } from '@/hooks/useShifts';
@@ -68,38 +69,49 @@ function Dashboard() {
 
   return (
     <PageContainer>
-      {/* Greeting header with a soft brand glow */}
-      <div className="relative">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-8 -left-6 size-40 rounded-full"
-          style={{
-            background:
-              'radial-gradient(closest-side, color-mix(in oklab, var(--primary) 15%, transparent), transparent)',
-          }}
-        />
-        <div className="relative flex items-center gap-3">
-          <InitialsAvatar name={profile?.full_name} src={avatarUrl(profile?.avatar_path)} size="lg" />
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-bold tracking-tight text-foreground">
-              Hi, {firstName}
-            </h1>
-            <p className="flex items-center gap-1 truncate text-sm text-muted-foreground">
-              {specialtyLabel && <span>{specialtyLabel}</span>}
-              {specialtyLabel && <span aria-hidden="true">·</span>}
-              <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{homeCity}</span>
-            </p>
-          </div>
-          <Link
-            to="/professional/earnings"
-            aria-label="Earnings"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <Wallet className="size-5" aria-hidden="true" />
-          </Link>
-        </div>
-      </div>
+      <HeaderBand
+        aside={
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="size-3.5" aria-hidden="true" />
+            {homeCity}
+          </span>
+        }
+        title={
+          <span className="flex items-center gap-3">
+            <InitialsAvatar name={profile?.full_name} src={avatarUrl(profile?.avatar_path)} size="md" />
+            <span className="truncate">Hi, {firstName}</span>
+          </span>
+        }
+        subtitle={specialtyLabel ?? undefined}
+        actions={
+          <>
+            <Button
+              size="sm"
+              className="bg-brand-green text-brand-primary hover:bg-brand-green/90"
+              onClick={() => navigate('/professional/requests')}
+            >
+              <Inbox className="size-4" aria-hidden="true" />
+              Requests
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              onClick={() => navigate('/professional/availability')}
+            >
+              <CalendarClock className="size-4" aria-hidden="true" />
+              Availability
+            </Button>
+            <Link
+              to="/professional/earnings"
+              aria-label="Earnings"
+              className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-white transition-colors hover:bg-white/20"
+            >
+              <Wallet className="size-4" aria-hidden="true" />
+            </Link>
+          </>
+        }
+      />
 
       {pending.length > 0 && <RatingPromptBanner pending={pending} onRefetch={refetchPending} />}
 
@@ -137,7 +149,7 @@ function Dashboard() {
           {!loading && preferred.length === 0 && (
             <NoticeBanner>
               Set your preferred areas in{' '}
-              <Link to="/professional/availability" className="font-medium text-primary underline-offset-2 hover:underline">
+              <Link to="/professional/availability" className="font-medium text-primary-ink underline-offset-2 hover:underline">
                 Availability
               </Link>{' '}
               to see jobs near you.
@@ -188,7 +200,7 @@ function FilterChip({ active, onClick, children }) {
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
+        'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[10px] px-3.5 py-1.5 text-sm font-medium transition-colors',
         active
           ? 'bg-primary text-primary-foreground'
           : 'bg-muted text-muted-foreground hover:text-foreground'

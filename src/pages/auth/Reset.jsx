@@ -53,7 +53,7 @@ function Reset() {
       title="Choose a new password"
       description="Enter and confirm your new password below."
       footer={
-        <Link to="/auth/login" className="text-primary underline-offset-4 hover:underline">
+        <Link to="/auth/login" className="text-primary-ink underline-offset-4 hover:underline">
           Back to sign in
         </Link>
       }

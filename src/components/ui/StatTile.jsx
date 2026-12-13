@@ -13,7 +13,7 @@ function StatTile({ icon: Icon, value, label, accent = false }) {
         <span
           className={cn(
             'flex size-9 shrink-0 items-center justify-center rounded-full',
-            accent ? 'bg-brand-accent/15 text-brand-accent' : 'bg-primary/15 text-primary'
+            accent ? 'bg-brand-accent/15 text-brand-accent' : 'bg-primary/15 text-primary-ink'
           )}
         >
           <Icon className="size-4" aria-hidden="true" />

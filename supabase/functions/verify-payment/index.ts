@@ -11,9 +11,11 @@
 //     fulfil_bid_payment then records the reference and accepts the bid.
 //   - `bookingRequestId` (044): paying for a Nearby request a professional has
 //     accepted. fulfil_booking_request creates the shift and its accepted bid.
-// If the charge is verified but the booking can no longer be made (the job filled,
-// the window lapsed, the professional got booked elsewhere), the charge is refunded
-// in full straight away instead of leaving the facility to contact support.
+// Before any money moves, the client's first call (simulate: true) doubles as a
+// pre-payment check: when test mode is off, the server runs the same checks the
+// booking will run (still open, not started, professional free at that time) and
+// only then tells the client to open Paystack. If the booking still fails after a
+// verified charge (a race), the charge is refunded in full straight away.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const corsHeaders = {
@@ -72,9 +74,16 @@ async function refundCharge(paystackSecret: string, reference: string): Promise<
       body: JSON.stringify({ transaction: reference }),
       signal: controller.signal,
     });
-    const refund = await response.json();
+    const refund = await response.json().catch(() => null);
+    if (!refund?.status) {
+      // Record why Paystack refused, so a failed refund can be followed up.
+      console.error(
+        `verify-payment: refund refused for ${reference}: HTTP ${response.status} ${refund?.message ?? 'no message'}`
+      );
+    }
     return Boolean(refund?.status);
-  } catch (_error) {
+  } catch (error) {
+    console.error(`verify-payment: refund request failed for ${reference}: ${String(error)}`);
     return false;
   } finally {
     clearTimeout(timeout);
@@ -100,6 +109,30 @@ async function bookingFailed(
     409
   );
 }
+
+// INV-03 ahead of time: does this professional already hold an accepted booking
+// that overlaps [start, end)? Mirrors enforce_no_overlapping_accepted_bid.
+// deno-lint-ignore no-explicit-any
+async function hasOverlappingBooking(admin: any, professionalId: string, start: string, end: string): Promise<boolean> {
+  const { data, error } = await admin
+    .from('bids')
+    .select('id, shifts!inner(start_time, end_time)')
+    .eq('professional_id', professionalId)
+    .eq('status', 'accepted')
+    .lt('shifts.start_time', end)
+    .gt('shifts.end_time', start)
+    .limit(1);
+  if (error) {
+    // Fail closed: better to stop before charging than to charge and refund.
+    console.error(`verify-payment: overlap check failed: ${error.message}`);
+    return true;
+  }
+  return (data ?? []).length > 0;
+}
+
+const NOT_CHARGED = ' You have not been charged.';
+const BOOKED_ELSEWHERE =
+  'This professional is already booked for another shift at that time, so this booking cannot be made.' + NOT_CHARGED;
 
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -131,20 +164,21 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Invalid JSON body.' }, 400);
   }
 
-  const reference = payload.reference;
+  const reference = typeof payload.reference === 'string' ? payload.reference : '';
   // DEV-ONLY: the client may ask to post without a charge. Honoured only while the
   // PAYMENTS_SIMULATE Edge secret is 'true' (same switch as release-payment's
   // simulated payouts). NEVER set in production: shifts would post unpaid.
   const simulateRequested = payload.simulate === true;
   const simulateEnabled = Deno.env.get('PAYMENTS_SIMULATE') === 'true';
-  if (simulateRequested && !simulateEnabled) {
-    // Tell the client to fall back to the real Paystack popup.
-    return json({ success: false, simulationDisabled: true }, 200);
-  }
-  if (typeof reference !== 'string' || reference.length === 0) {
+  // Test mode is off: this call is the pre-payment check. It runs every booking
+  // check below, then tells the client to open the real Paystack popup. Nothing is
+  // charged or booked here.
+  const precheck = simulateRequested && !simulateEnabled;
+  const ready = () => json({ success: false, simulationDisabled: true }, 200);
+  if (!precheck && reference.length === 0) {
     return json({ error: 'Missing payment reference.' }, 400);
   }
-  if (simulateRequested && !reference.startsWith('SIMULATED-')) {
+  if (simulateRequested && !precheck && !reference.startsWith('SIMULATED-')) {
     return json({ error: 'Simulated posts must use a SIMULATED- reference.' }, 400);
   }
 
@@ -172,7 +206,7 @@ Deno.serve(async (req: Request) => {
     }
     const { data: request, error: requestError } = await adminClient
       .from('booking_requests')
-      .select('id, facility_id, status, pay_rate_naira, shift_id')
+      .select('id, facility_id, professional_id, status, pay_rate_naira, shift_id, start_time, end_time, pay_by')
       .eq('id', bookingRequestId)
       .maybeSingle();
     if (requestError || !request || request.facility_id !== user.id) {
@@ -183,6 +217,18 @@ Deno.serve(async (req: Request) => {
     }
     if (request.status !== 'accepted') {
       return json({ error: 'This request is no longer waiting for payment.' }, 409);
+    }
+    if (precheck) {
+      if (new Date(request.pay_by).getTime() < Date.now()) {
+        return json({ error: 'The payment window for this request has passed.' + NOT_CHARGED }, 409);
+      }
+      if (new Date(request.start_time).getTime() < Date.now()) {
+        return json({ error: 'This shift has already started.' + NOT_CHARGED }, 409);
+      }
+      if (await hasOverlappingBooking(adminClient, request.professional_id, request.start_time, request.end_time)) {
+        return json({ error: BOOKED_ELSEWHERE }, 409);
+      }
+      return ready();
     }
 
     const requestFeeKobo = Math.round(request.pay_rate_naira * FACILITY_FEE_RATE);
@@ -229,7 +275,9 @@ Deno.serve(async (req: Request) => {
   }
   const { data: bid, error: bidError } = await adminClient
     .from('bids')
-    .select('id, status, shift_id, shifts(id, facility_id, status, pay_rate_naira, facility_fee_naira, paystack_reference)')
+    .select(
+      'id, status, shift_id, professional_id, shifts(id, facility_id, status, pay_rate_naira, facility_fee_naira, paystack_reference, start_time, end_time)'
+    )
     .eq('id', bidId)
     .maybeSingle();
   const bidShift = Array.isArray(bid?.shifts) ? bid?.shifts[0] : bid?.shifts;
@@ -244,6 +292,15 @@ Deno.serve(async (req: Request) => {
   }
   if (bidShift.status !== 'open' || bid.status !== 'pending') {
     return json({ error: 'This application is no longer available.' }, 409);
+  }
+  if (precheck) {
+    if (new Date(bidShift.start_time).getTime() < Date.now()) {
+      return json({ error: 'This job has already started.' + NOT_CHARGED }, 409);
+    }
+    if (await hasOverlappingBooking(adminClient, bid.professional_id, bidShift.start_time, bidShift.end_time)) {
+      return json({ error: BOOKED_ELSEWHERE }, 409);
+    }
+    return ready();
   }
 
   // One Paystack payment books one shift: a reference already used elsewhere can

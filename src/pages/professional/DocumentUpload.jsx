@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,6 +19,8 @@ const STATUS_CHIPS = {
 
 function DocumentUpload() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromOnboarding = Boolean(location.state?.fromOnboarding);
   const { uploadCredential } = useUploadCredential();
   const { credentials, loading: credentialsLoading, refetch } = useOwnCredentials();
   const [files, setFiles] = useState({});
@@ -42,8 +44,16 @@ function DocumentUpload() {
     return !status || status === 'rejected';
   }
 
-  const outstanding = CREDENTIAL_DOC_TYPES.filter(({ value }) => needsUpload(value));
-  const allSettled = !credentialsLoading && outstanding.length === 0;
+  // Required documents still missing (or rejected). Optional ones (NYSC) never
+  // block, but are uploaded when a file is chosen.
+  const outstanding = CREDENTIAL_DOC_TYPES.filter(
+    ({ value, optional }) => !optional && needsUpload(value)
+  );
+  const optionalPending = CREDENTIAL_DOC_TYPES.filter(
+    ({ value, optional }) => optional && needsUpload(value) && files[value]
+  );
+  const allSettled =
+    !credentialsLoading && outstanding.length === 0 && optionalPending.length === 0;
 
   function handleFileChange(docType, event) {
     const file = event.target.files?.[0] ?? null;
@@ -61,13 +71,16 @@ function DocumentUpload() {
     outstanding.forEach(({ value }) => {
       nextErrors[value] = validateFileUpload(files[value]);
     });
+    optionalPending.forEach(({ value }) => {
+      nextErrors[value] = validateFileUpload(files[value]);
+    });
     setErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) {
       return;
     }
 
     setSubmitting(true);
-    for (const { value, label } of outstanding) {
+    for (const { value, label } of [...outstanding, ...optionalPending]) {
       const { error } = await uploadCredential({ docType: value, file: files[value] });
       if (error) {
         setSubmitError(`Could not upload your ${label}. ${error.message ?? ''}`.trim());
@@ -88,11 +101,14 @@ function DocumentUpload() {
     <PageContainer>
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">Your credential documents</CardTitle>
+          {fromOnboarding && (
+            <p className="text-xs font-semibold tracking-wider text-primary-ink uppercase">Step 3 of 3</p>
+          )}
+          <CardTitle className="text-xl">Your documents</CardTitle>
           <CardDescription>
             {hasRejected
               ? 'One or more documents were not approved — upload a new file for each one marked below.'
-              : 'All three documents are required. An admin reviews them before you can bid — accepted formats: PDF, PNG, or JPEG, up to 10 MB each.'}
+              : 'Your licence and a government ID are required. NYSC is optional. We check them before you can apply for shifts. PDF or a photo, up to 10 MB each.'}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -105,6 +121,9 @@ function DocumentUpload() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label htmlFor={value} className="text-sm font-medium text-foreground">
                       {label}
+                      {CREDENTIAL_DOC_TYPES.find((doc) => doc.value === value)?.optional && (
+                        <span className="font-normal text-muted-foreground"> (optional)</span>
+                      )}
                     </label>
                     {chip && (
                       <span

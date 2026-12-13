@@ -4,7 +4,10 @@ import { useAuthStore } from '@/store/authStore';
 import { selectWithFallback } from '@/lib/schemaFallback';
 
 const SHIFT_SELECT =
-  'id, facility_id, role_required, start_time, end_time, pay_rate_naira, requirements, city, status, facility_profiles ( facility_name, address, avg_rating )';
+  'id, facility_id, role_required, start_time, end_time, pay_rate_naira, requirements, city, status, facility_profiles ( facility_name, address, avg_rating, state )';
+// Same columns, but the facility join is an inner join so a filter on the
+// facility's state (facility_profiles.state) drops shifts from other states.
+const SHIFT_SELECT_BY_STATE = SHIFT_SELECT.replace('facility_profiles (', 'facility_profiles!inner (');
 const PAGE_SIZE = 20;
 
 // Shift creation goes through the post_shift RPC (usePostShift in
@@ -12,9 +15,10 @@ const PAGE_SIZE = 20;
 // removed when payment-gating was added (Feature-specs/09-payments.md).
 
 // Browses open shifts (RLS exposes status='open' to any authenticated user),
-// filtered by city / role substring / date / minimum pay (kobo), paginated with a
+// filtered by state (the posting facility's state) / city / role substring / date /
+// minimum pay (kobo), paginated with a
 // Load More cursor. hasMore is true while the last page came back full.
-export function useOpenShifts({ city, role, date, minPayKobo }) {
+export function useOpenShifts({ state, city, role, date, minPayKobo }) {
   const [shifts, setShifts] = useState([]);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -24,7 +28,13 @@ export function useOpenShifts({ city, role, date, minPayKobo }) {
   const fetchPage = useCallback(
     async (pageIndex, replace) => {
       try {
-        let query = supabase.from('shifts').select(SHIFT_SELECT).eq('status', 'open');
+        let query = supabase
+          .from('shifts')
+          .select(state ? SHIFT_SELECT_BY_STATE : SHIFT_SELECT)
+          .eq('status', 'open');
+        if (state) {
+          query = query.eq('facility_profiles.state', state);
+        }
         if (city) {
           query = query.eq('city', city);
         }
@@ -61,7 +71,7 @@ export function useOpenShifts({ city, role, date, minPayKobo }) {
         setLoading(false);
       }
     },
-    [city, role, date, minPayKobo]
+    [state, city, role, date, minPayKobo]
   );
 
   useEffect(() => {

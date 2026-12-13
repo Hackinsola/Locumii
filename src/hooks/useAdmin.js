@@ -184,7 +184,7 @@ export function usePendingFacilities() {
       const { data, error: fetchError } = await supabase
         .from('facility_profiles')
         .select(
-          'user_id, facility_name, facility_type, city, cac_number, contact_name, contact_phone, created_at'
+          'user_id, facility_name, facility_type, city, state, cac_number, contact_name, contact_phone, created_at'
         )
         .eq('is_verified', false)
         .order('created_at', { ascending: true })

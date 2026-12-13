@@ -4,14 +4,11 @@ import {
   Briefcase,
   Building2,
   ClipboardList,
-  Inbox,
   MapPin,
   Compass,
   FileCheck,
-  Home,
   LayoutDashboard,
   LogOut,
-  Plus,
   Sparkles,
   User,
   Users,
@@ -25,24 +22,32 @@ import Logo from '@/components/layout/Logo';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 
-// Nav links per role. The "Dashboard" entry points at the role's actual dashboard
-// path (not "/") so the NavLink active state highlights correctly. `icon` is used by
-// the mobile bottom nav.
+// Nav links per role: four tabs each for professionals and facilities. `to` is the
+// page the tab opens; `match` lists the other paths that belong to the tab, so the
+// tab stays highlighted on its inner pages (a shift's detail, posting a job, the
+// settings page). `icon` is used by the mobile bottom nav.
 const LINKS_BY_ROLE = {
   professional: [
-    { to: '/professional/dashboard', label: 'Explore', icon: Compass },
-    { to: '/professional/requests', label: 'Requests', icon: Inbox },
-    { to: '/professional/my-shifts', label: 'My Jobs', icon: Briefcase },
+    {
+      to: '/professional/dashboard',
+      label: 'Work',
+      icon: Compass,
+      match: ['/professional/requests', '/professional/shifts', '/professional/availability'],
+    },
+    { to: '/professional/my-shifts', label: 'My jobs', icon: Briefcase, match: ['/professional/work-history'] },
     { to: '/professional/earnings', label: 'Earnings', icon: Wallet },
-    { to: '/professional/profile', label: 'Profile', icon: User },
+    { to: '/professional/profile', label: 'Me', icon: User, match: ['/professional/documents', '/settings'] },
   ],
   facility: [
-    { to: '/facility/dashboard', label: 'Home', icon: Home },
-    { to: '/facility/nearby', label: 'Nearby', icon: MapPin },
-    { to: '/facility/shifts', label: 'Jobs', icon: Briefcase },
-    { to: '/facility/post-shift', label: 'Post', icon: Plus },
+    { to: '/facility/nearby', label: 'Find staff', icon: MapPin, match: ['/professionals/'] },
+    {
+      to: '/facility/dashboard',
+      label: 'Jobs',
+      icon: Briefcase,
+      match: ['/facility/shifts', '/facility/post-shift'],
+    },
     { to: '/facility/transactions', label: 'Payments', icon: Wallet },
-    { to: '/facility/profile', label: 'Profile', icon: Building2 },
+    { to: '/facility/profile', label: 'Account', icon: Building2, match: ['/settings'] },
   ],
   admin: [
     { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -54,6 +59,13 @@ const LINKS_BY_ROLE = {
   ],
 };
 
+// Where the header's account chip goes: the Me / Account tab, which holds Settings.
+const ACCOUNT_PATH_BY_ROLE = {
+  professional: '/professional/profile',
+  facility: '/facility/profile',
+  admin: '/settings',
+};
+
 // Page chunks to warm per role, shortly after sign-in. Tab pages are lazy-loaded
 // (App.jsx), so without this the FIRST visit to each tab waits on a network fetch —
 // which reads as a slow, choppy tab switch on mobile. Prefetching resolves the same
@@ -61,16 +73,13 @@ const LINKS_BY_ROLE = {
 const PREFETCH_BY_ROLE = {
   professional: [
     () => import('@/pages/professional/Dashboard'),
-    () => import('@/pages/professional/Requests'),
     () => import('@/pages/professional/MyShifts'),
     () => import('@/pages/professional/Earnings'),
     () => import('@/pages/professional/MyProfile'),
   ],
   facility: [
-    () => import('@/pages/facility/Dashboard'),
     () => import('@/pages/facility/Nearby'),
-    () => import('@/pages/facility/MyShifts'),
-    () => import('@/pages/facility/PostShift'),
+    () => import('@/pages/facility/Dashboard'),
     () => import('@/pages/facility/Transactions'),
     () => import('@/pages/facility/MyProfile'),
   ],
@@ -178,8 +187,8 @@ function AppLayout() {
               onMarkAllRead={markAllAsRead}
             />
             <NavLink
-              to="/settings"
-              aria-label="Account settings"
+              to={ACCOUNT_PATH_BY_ROLE[role] ?? '/settings'}
+              aria-label="Your account"
               className="flex items-center gap-2 rounded-full py-1 pl-1 pr-1 transition-colors hover:bg-muted sm:border sm:border-border sm:pr-3"
             >
               <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-ink">

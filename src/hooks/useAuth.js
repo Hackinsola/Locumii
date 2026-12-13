@@ -103,7 +103,7 @@ export function useAuth() {
   const isInitialized = useAuthStore((state) => state.isInitialized);
   const isAuthenticated = useAuthStore((state) => Boolean(state.session));
 
-  const register = useCallback(async ({ email, password, role, phone }) => {
+  const register = useCallback(async ({ email, password, role, phone, fullName }) => {
     setLoading(true);
     setError(null);
     try {
@@ -112,7 +112,8 @@ export function useAuth() {
       const { error: signUpError } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { role, phone } },
+        // full_name is not read by the trigger; onboarding uses it to pre-fill.
+        options: { data: { role, phone, full_name: fullName ?? null } },
       });
       if (signUpError) {
         throw signUpError;

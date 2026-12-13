@@ -5,7 +5,6 @@ import {
   Building2,
   Check,
   FlaskConical,
-  MapPin,
   Phone,
   Pill,
   ShieldCheck,
@@ -15,16 +14,16 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import SelectChip from '@/components/ui/SelectChip';
 import SectionLabel from '@/components/ui/SectionLabel';
 import Reveal from '@/components/layout/Reveal';
 import PageContainer from '@/components/layout/PageContainer';
-import { FACILITY_TYPES, FCT_CITIES } from '@/constants/options';
+import { FACILITY_TYPES } from '@/constants/options';
+import StateSelect from '@/components/location/StateSelect';
 import { validateCACNumber, validateNigerianPhone } from '@/utils/validators';
 import { useSaveFacilityProfile } from '@/hooks/useProfile';
+import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
 
-const FIXED_STATE = 'FCT';
 const FACILITY_TYPE_VALUES = FACILITY_TYPES.map((item) => item.value);
 const FACILITY_TYPE_ICONS = {
   clinic: Stethoscope,
@@ -36,15 +35,17 @@ const FACILITY_TYPE_ICONS = {
 function Onboarding() {
   const navigate = useNavigate();
   const { saveProfile, loading } = useSaveFacilityProfile();
+  // Name and phone given at sign-up pre-fill the form, so nobody types them twice.
+  const signupData = useAuthStore((state) => state.session?.user?.user_metadata) ?? {};
   const [form, setForm] = useState({
     facilityName: '',
     facilityType: '',
     cacNumber: '',
     address: '',
+    state: '',
     city: '',
-    contactName: '',
-    contactPhone: '',
-    description: '',
+    contactName: signupData.full_name ?? '',
+    contactPhone: signupData.phone ?? '',
   });
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
@@ -65,19 +66,22 @@ function Onboarding() {
     if (!FACILITY_TYPE_VALUES.includes(form.facilityType)) {
       next.facilityType = 'Select the clinic type.';
     }
-    if (form.cacNumber.trim().length === 0) {
-      next.cacNumber = 'Enter the CAC registration number.';
-    } else if (!validateCACNumber(form.cacNumber)) {
+    // CAC is optional at sign-up. It is needed before the clinic is verified,
+    // which happens before its first booking, and can be added from Account.
+    if (form.cacNumber.trim().length > 0 && !validateCACNumber(form.cacNumber)) {
       next.cacNumber = 'Enter a valid CAC number, e.g. RC123456 or BN1234567.';
     }
     if (form.address.trim().length === 0) {
       next.address = 'Enter the clinic address.';
     }
-    if (!FCT_CITIES.includes(form.city)) {
-      next.city = 'Select the area council.';
+    if (!form.state) {
+      next.state = 'Choose the state.';
+    }
+    if (form.city.trim().length === 0) {
+      next.city = 'Enter the town or area, e.g. Ikeja.';
     }
     if (form.contactName.trim().length === 0) {
-      next.contactName = 'Enter the contact person’s name.';
+      next.contactName = 'Enter your name.';
     }
     if (!validateNigerianPhone(form.contactPhone)) {
       next.contactPhone = 'Enter a valid Nigerian phone number.';
@@ -98,11 +102,10 @@ function Onboarding() {
       facilityType: form.facilityType,
       cacNumber: form.cacNumber.trim(),
       address: form.address.trim(),
-      city: form.city,
-      state: FIXED_STATE,
+      city: form.city.trim(),
+      state: form.state,
       contactName: form.contactName.trim(),
       contactPhone: form.contactPhone.trim(),
-      description: form.description.trim(),
     });
     if (error) {
       setSubmitError(error.message ?? 'Could not save your clinic. Please try again.');
@@ -129,7 +132,7 @@ function Onboarding() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Set up your clinic</h1>
             <p className="text-sm text-muted-foreground">
-              Tell us about your clinic to start posting locum jobs.
+              One screen, and you can start finding staff.
             </p>
           </div>
         </div>
@@ -184,65 +187,40 @@ function Onboarding() {
                 aria-invalid={Boolean(errors.facilityName)}
               />
             </Field>
-            <Field label="Address" error={errors.address}>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="State" error={errors.state}>
+                <StateSelect
+                  value={form.state}
+                  onChange={(value) => update('state', value)}
+                  aria-invalid={Boolean(errors.state)}
+                />
+              </Field>
+              <Field label="Town or area" error={errors.city}>
+                <Input
+                  name="city"
+                  value={form.city}
+                  onChange={handleChange}
+                  placeholder="e.g. Ikeja, Wuse 2, GRA"
+                  aria-invalid={Boolean(errors.city)}
+                />
+              </Field>
+            </div>
+            <Field label="Street address" error={errors.address}>
               <Textarea
                 name="address"
                 value={form.address}
                 onChange={handleChange}
-                placeholder="Street address of the clinic"
+                placeholder="So staff can find you"
+                rows={2}
                 aria-invalid={Boolean(errors.address)}
               />
             </Field>
           </Reveal>
 
-          {/* Area council */}
-          <Reveal className="flex flex-col gap-2" delay={120}>
-            <SectionLabel>Location</SectionLabel>
-            <p className="flex items-center gap-1 text-sm text-muted-foreground">
-              <MapPin className="size-3.5" aria-hidden="true" /> Area council (FCT)
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {FCT_CITIES.map((city) => (
-                <SelectChip key={city} selected={form.city === city} onClick={() => update('city', city)}>
-                  {city}
-                </SelectChip>
-              ))}
-            </div>
-            {errors.city && <p className="text-sm text-destructive">{errors.city}</p>}
-          </Reveal>
-
-          {/* CAC verification */}
-          <Reveal delay={180}>
-            <Card className="border-primary/30">
-              <CardContent className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-primary/15 text-primary-ink">
-                    <ShieldCheck className="size-4" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Business verification</p>
-                    <p className="text-xs text-muted-foreground">
-                      An admin verifies your CAC registration before you post.
-                    </p>
-                  </div>
-                </div>
-                <Field label="CAC registration number" error={errors.cacNumber}>
-                  <Input
-                    name="cacNumber"
-                    value={form.cacNumber}
-                    onChange={handleChange}
-                    placeholder="RC123456"
-                    aria-invalid={Boolean(errors.cacNumber)}
-                  />
-                </Field>
-              </CardContent>
-            </Card>
-          </Reveal>
-
           {/* Contact */}
-          <Reveal className="flex flex-col gap-4" delay={240}>
-            <SectionLabel>Contact</SectionLabel>
-            <Field label="Contact person" error={errors.contactName}>
+          <Reveal className="flex flex-col gap-4" delay={120}>
+            <SectionLabel>Who to contact</SectionLabel>
+            <Field label="Your name" error={errors.contactName}>
               <Input
                 name="contactName"
                 value={form.contactName}
@@ -264,14 +242,34 @@ function Onboarding() {
                 />
               </div>
             </Field>
-            <Field label="Description (optional)">
-              <Textarea
-                name="description"
-                value={form.description}
-                onChange={handleChange}
-                placeholder="Tell doctors about your clinic, specialties, patient volume…"
-              />
-            </Field>
+          </Reveal>
+
+          {/* CAC, optional now */}
+          <Reveal delay={180}>
+            <Card className="border-primary/30">
+              <CardContent className="flex flex-col gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-primary/15 text-primary-ink">
+                    <ShieldCheck className="size-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">CAC number (optional now)</p>
+                    <p className="text-xs text-muted-foreground">
+                      We need it to verify your clinic before your first booking. You can add it later in Account.
+                    </p>
+                  </div>
+                </div>
+                <Field label="CAC registration number" error={errors.cacNumber}>
+                  <Input
+                    name="cacNumber"
+                    value={form.cacNumber}
+                    onChange={handleChange}
+                    placeholder="RC123456 or BN1234567"
+                    aria-invalid={Boolean(errors.cacNumber)}
+                  />
+                </Field>
+              </CardContent>
+            </Card>
           </Reveal>
 
           {submitError && <p className="text-sm text-destructive">{submitError}</p>}
@@ -282,7 +280,7 @@ function Onboarding() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-4 py-3">
         <div className="mx-auto flex max-w-4xl items-center gap-3">
           <p className="hidden flex-1 text-sm text-muted-foreground sm:block">
-            Please fill in all required fields.
+            You can add a description and your CAC number later.
           </p>
           <Button
             type="button"

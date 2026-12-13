@@ -65,7 +65,7 @@ function FacilityQueue() {
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-muted-foreground">
                       {FACILITY_TYPE_LABELS[facility.facility_type] ?? facility.facility_type} ·{' '}
-                      {facility.city}
+                      {[facility.city, facility.state].filter(Boolean).join(', ')}
                     </span>
                     <VerifiedBadge pending />
                   </div>
@@ -73,7 +73,9 @@ function FacilityQueue() {
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
-              <p className="text-sm text-muted-foreground">CAC: {facility.cac_number}</p>
+              <p className="text-sm text-muted-foreground">
+                CAC: {facility.cac_number || 'not added yet (ask them to add it in Account before verifying)'}
+              </p>
               <p className="text-sm text-muted-foreground">
                 {facility.contact_name}
                 {facility.contact_phone ? ` · ${facility.contact_phone}` : ''}
@@ -84,7 +86,7 @@ function FacilityQueue() {
               <Button
                 className="mt-1 self-start"
                 onClick={() => setPendingApproval(facility)}
-                disabled={approving}
+                disabled={approving || !facility.cac_number}
               >
                 Verify facility
               </Button>

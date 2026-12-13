@@ -24,7 +24,8 @@ import StatTile from '@/components/ui/StatTile';
 import ActionSheet from '@/components/ui/ActionSheet';
 import VerifiedBadge from '@/components/profile/VerifiedBadge';
 import AvailabilityCalendar from '@/components/profile/AvailabilityCalendar';
-import { FCT_CITIES, PROFESSIONAL_SPECIALTIES } from '@/constants/options';
+import { PROFESSIONAL_SPECIALTIES, normalizeStates, stateLabel } from '@/constants/options';
+import StatesPicker from '@/components/location/StatesPicker';
 import { COUNCIL_REG_HINTS, validateCouncilRegNumber } from '@/utils/validators';
 import {
   avatarUrl,
@@ -136,7 +137,7 @@ function MyProfile() {
       yearsExperience: String(profile.years_experience ?? ''),
       phone: profile.phone ?? '',
       bio: profile.bio ?? '',
-      preferredCities: profile.preferred_cities ?? [],
+      preferredCities: normalizeStates(profile.preferred_cities),
     });
     setFormErrors({});
     setSaveError(null);
@@ -153,13 +154,8 @@ function MyProfile() {
     setForm((prev) => ({ ...prev, [name]: value }));
   }
 
-  function toggleCity(city) {
-    setForm((prev) => ({
-      ...prev,
-      preferredCities: prev.preferredCities.includes(city)
-        ? prev.preferredCities.filter((item) => item !== city)
-        : [...prev.preferredCities, city],
-    }));
+  function setStates(states) {
+    setForm((prev) => ({ ...prev, preferredCities: states }));
   }
 
   function validate() {
@@ -178,7 +174,7 @@ function MyProfile() {
       next.yearsExperience = 'Enter your years of experience as a whole number.';
     }
     if (form.preferredCities.length === 0) {
-      next.preferredCities = 'Choose at least one preferred location.';
+      next.preferredCities = 'Choose at least one state you work in.';
     }
     return next;
   }
@@ -328,7 +324,10 @@ function MyProfile() {
               />
               {profile.phone && <DetailRow label="Phone" value={profile.phone} />}
               {profile.preferred_cities?.length > 0 && (
-                <DetailRow label="Preferred areas" value={profile.preferred_cities.join(', ')} />
+                <DetailRow
+                  label="States you work in"
+                  value={normalizeStates(profile.preferred_cities).map(stateLabel).join(', ')}
+                />
               )}
               {profile.bio && <DetailRow label="Bio" value={profile.bio} />}
             </CardContent>
@@ -470,19 +469,12 @@ function MyProfile() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-foreground">Preferred locations (FCT)</span>
-                <div className="grid grid-cols-2 gap-2">
-                  {FCT_CITIES.map((city) => (
-                    <label key={city} className="flex items-center gap-2 text-sm text-foreground">
-                      <input
-                        type="checkbox"
-                        checked={form.preferredCities.includes(city)}
-                        onChange={() => toggleCity(city)}
-                      />
-                      {city}
-                    </label>
-                  ))}
-                </div>
+                <span className="text-sm font-medium text-foreground">States you work in</span>
+                <StatesPicker
+                  value={form.preferredCities}
+                  onChange={setStates}
+                  invalid={Boolean(formErrors.preferredCities)}
+                />
                 {formErrors.preferredCities && (
                   <p className="text-sm text-destructive">{formErrors.preferredCities}</p>
                 )}

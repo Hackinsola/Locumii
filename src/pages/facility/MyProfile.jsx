@@ -21,15 +21,15 @@ import InitialsAvatar from '@/components/ui/InitialsAvatar';
 import StatTile from '@/components/ui/StatTile';
 import ActionSheet from '@/components/ui/ActionSheet';
 import VerifiedBadge from '@/components/profile/VerifiedBadge';
-import { FACILITY_TYPES, FCT_CITIES } from '@/constants/options';
-import { validateNigerianPhone } from '@/utils/validators';
+import { FACILITY_TYPES, stateForArea, stateLabel } from '@/constants/options';
+import StateSelect from '@/components/location/StateSelect';
+import { validateCACNumber, validateNigerianPhone } from '@/utils/validators';
 import { useOwnFacilityProfile, useSaveFacilityProfile } from '@/hooks/useProfile';
 import { useFacilityShiftStats } from '@/hooks/useShifts';
 import { useAuth } from '@/hooks/useAuth';
 import { SUPPORT_EMAIL_HREF, SUPPORT_PHONE_HREF, SUPPORT_WHATSAPP_URL } from '@/constants/support';
 import PageContainer from '@/components/layout/PageContainer';
 
-const FIXED_STATE = 'FCT';
 const FACILITY_TYPE_VALUES = FACILITY_TYPES.map((item) => item.value);
 const FACILITY_TYPE_LABELS = Object.fromEntries(
   FACILITY_TYPES.map((item) => [item.value, item.label])
@@ -87,6 +87,8 @@ function MyProfile() {
       facilityType: profile.facility_type ?? '',
       address: profile.address ?? '',
       city: profile.city ?? '',
+      state: stateForArea(profile.state) ?? stateForArea(profile.city) ?? '',
+      cacNumber: '',
       contactName: profile.contact_name ?? '',
       contactPhone: profile.contact_phone ?? '',
       description: profile.description ?? '',
@@ -111,7 +113,11 @@ function MyProfile() {
     if (form.facilityName.trim().length === 0) next.facilityName = 'Enter the clinic name.';
     if (!FACILITY_TYPE_VALUES.includes(form.facilityType)) next.facilityType = 'Select the clinic type.';
     if (form.address.trim().length === 0) next.address = 'Enter the clinic address.';
-    if (!FCT_CITIES.includes(form.city)) next.city = 'Select the area council.';
+    if (!form.state) next.state = 'Choose the state.';
+    if (form.city.trim().length === 0) next.city = 'Enter the town or area, e.g. Ikeja.';
+    if (!profile.cac_number && form.cacNumber.trim() && !validateCACNumber(form.cacNumber)) {
+      next.cacNumber = 'Enter a valid CAC number, e.g. RC123456 or BN1234567.';
+    }
     if (form.contactName.trim().length === 0) next.contactName = 'Enter the contact person’s name.';
     if (!validateNigerianPhone(form.contactPhone)) next.contactPhone = 'Enter a valid Nigerian phone number.';
     return next;
@@ -128,11 +134,12 @@ function MyProfile() {
     const { error: submitError } = await saveProfile({
       facilityName: form.facilityName.trim(),
       facilityType: form.facilityType,
-      // CAC number is immutable after creation — re-send the existing value.
-      cacNumber: profile.cac_number,
+      // A CAC number can be added once if it was skipped at sign-up; after that it
+      // is fixed, so the existing value is re-sent.
+      cacNumber: profile.cac_number || form.cacNumber.trim(),
       address: form.address.trim(),
-      city: form.city,
-      state: FIXED_STATE,
+      city: form.city.trim(),
+      state: form.state,
       contactName: form.contactName.trim(),
       contactPhone: form.contactPhone.trim(),
       description: form.description.trim(),
@@ -194,11 +201,13 @@ function MyProfile() {
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col divide-y divide-border">
-              <DetailRow label="CAC number" value={profile.cac_number} />
+              <DetailRow label="CAC number" value={profile.cac_number || 'Not added yet'} />
               <DetailRow label="Address" value={profile.address} />
               <DetailRow
                 label="Location"
-                value={[profile.city, profile.state].filter(Boolean).join(', ')}
+                value={[profile.city, stateLabel(stateForArea(profile.state) ?? profile.state)]
+                  .filter(Boolean)
+                  .join(', ')}
               />
               <DetailRow label="Contact" value={profile.contact_name} />
               {profile.contact_phone && <DetailRow label="Phone" value={profile.contact_phone} />}
@@ -302,28 +311,52 @@ function MyProfile() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="city" className="text-sm font-medium text-foreground">
-                  Location (FCT)
+                <label htmlFor="state" className="text-sm font-medium text-foreground">
+                  State
                 </label>
-                <select
+                <StateSelect
+                  id="state"
+                  value={form.state}
+                  onChange={(value) => setForm((prev) => ({ ...prev, state: value }))}
+                  aria-invalid={Boolean(formErrors.state)}
+                />
+                {formErrors.state && <p className="text-sm text-destructive">{formErrors.state}</p>}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="city" className="text-sm font-medium text-foreground">
+                  Town or area
+                </label>
+                <Input
                   id="city"
                   name="city"
                   value={form.city}
                   onChange={handleChange}
+                  placeholder="e.g. Ikeja, Wuse 2, GRA"
                   aria-invalid={Boolean(formErrors.city)}
-                  className={selectClasses}
-                >
-                  <option value="" disabled>
-                    Select the area council
-                  </option>
-                  {FCT_CITIES.map((city) => (
-                    <option key={city} value={city}>
-                      {city}
-                    </option>
-                  ))}
-                </select>
+                />
                 {formErrors.city && <p className="text-sm text-destructive">{formErrors.city}</p>}
               </div>
+
+              {!profile.cac_number && (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="cacNumber" className="text-sm font-medium text-foreground">
+                    CAC registration number
+                  </label>
+                  <Input
+                    id="cacNumber"
+                    name="cacNumber"
+                    value={form.cacNumber}
+                    onChange={handleChange}
+                    placeholder="RC123456 or BN1234567"
+                    aria-invalid={Boolean(formErrors.cacNumber)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    We need it to verify your clinic before your first booking.
+                  </p>
+                  {formErrors.cacNumber && <p className="text-sm text-destructive">{formErrors.cacNumber}</p>}
+                </div>
+              )}
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="contactName" className="text-sm font-medium text-foreground">

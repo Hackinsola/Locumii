@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Briefcase, Clock, MapPin, Plus, Users, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import SectionLabel from '@/components/ui/SectionLabel';
 import EmptyState from '@/components/ui/EmptyState';
-import NoticeBanner from '@/components/dashboard/NoticeBanner';
+import SetupChecklist from '@/components/dashboard/SetupChecklist';
 import RatingPromptBanner from '@/components/ratings/RatingPromptBanner';
 import FacilityShiftCard from '@/components/shifts/FacilityShiftCard';
 import Reveal from '@/components/layout/Reveal';
@@ -31,27 +31,27 @@ function Dashboard() {
   return (
     <PageContainer>
       <HeaderBand
-        aside="Welcome back"
+        aside="Jobs"
         title={profile?.facility_name ?? 'Your clinic'}
-        subtitle="Find someone nearby now, or post a shift for later."
+        subtitle="Your posted shifts and who has applied."
         actions={
           <>
             <Button
               size="sm"
               className="bg-brand-green text-brand-primary hover:bg-brand-green/90"
-              onClick={() => navigate('/facility/nearby')}
+              onClick={() => navigate('/facility/post-shift')}
             >
-              <MapPin className="size-4" aria-hidden="true" />
-              Find nearby
+              <Plus className="size-4" aria-hidden="true" />
+              Post a shift
             </Button>
             <Button
               size="sm"
               variant="outline"
               className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
-              onClick={() => navigate('/facility/post-shift')}
+              onClick={() => navigate('/facility/shifts')}
             >
-              <Plus className="size-4" aria-hidden="true" />
-              Post a shift
+              <Briefcase className="size-4" aria-hidden="true" />
+              All jobs
             </Button>
           </>
         }
@@ -60,7 +60,25 @@ function Dashboard() {
       {pending.length > 0 && <RatingPromptBanner pending={pending} onRefetch={refetchPending} />}
 
       {profile && !profile.is_verified && (
-        <NoticeBanner>Your clinic is under review. You can still post jobs.</NoticeBanner>
+        <SetupChecklist
+          title={profile.cac_number ? "You're in review" : 'Finish setting up'}
+          subtitle={
+            profile.cac_number
+              ? 'You can post shifts now. We verify your clinic before your first booking.'
+              : 'Add your CAC number so we can verify your clinic.'
+          }
+          items={[
+            { label: 'Create your account', done: true },
+            { label: 'Add your clinic details', done: true },
+            {
+              label: 'Add your CAC number',
+              done: Boolean(profile.cac_number),
+              to: '/facility/profile',
+              hint: 'Tap Edit on your Account page.',
+            },
+            { label: 'Get verified by the Locumii team', done: false },
+          ]}
+        />
       )}
 
       {/* Stat tiles */}
@@ -98,7 +116,12 @@ function Dashboard() {
 
       {/* Active jobs */}
       <div className="flex flex-col gap-2">
-        <SectionLabel>Active jobs</SectionLabel>
+        <div className="flex items-center justify-between gap-2">
+          <SectionLabel>Active jobs</SectionLabel>
+          <Link to="/facility/shifts" className="text-sm font-medium text-primary-ink underline-offset-2 hover:underline">
+            See all
+          </Link>
+        </div>
         {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
         {!loading && recentShifts.length === 0 && (
           <EmptyState icon={Briefcase}>No jobs yet. Post your first locum job to get started.</EmptyState>

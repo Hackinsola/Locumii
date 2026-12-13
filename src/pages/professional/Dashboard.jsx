@@ -6,6 +6,7 @@ import InitialsAvatar from '@/components/ui/InitialsAvatar';
 import EmptyState from '@/components/ui/EmptyState';
 import ShiftCard from '@/components/shifts/ShiftCard';
 import NoticeBanner from '@/components/dashboard/NoticeBanner';
+import SetupChecklist from '@/components/dashboard/SetupChecklist';
 import RatingPromptBanner from '@/components/ratings/RatingPromptBanner';
 import Reveal from '@/components/layout/Reveal';
 import PageContainer from '@/components/layout/PageContainer';
@@ -14,26 +15,42 @@ import { useAuth } from '@/hooks/useAuth';
 import { avatarUrl, useProfessionalProfile } from '@/hooks/useProfile';
 import { useOpenShifts } from '@/hooks/useShifts';
 import { usePendingRatings } from '@/hooks/useRatings';
-import { PROFESSIONAL_SPECIALTIES, FCT_CITIES } from '@/constants/options';
+import { useOwnCredentials } from '@/hooks/useCredentials';
+import {
+  CREDENTIAL_DOC_TYPES,
+  PROFESSIONAL_SPECIALTIES,
+  normalizeStates,
+  stateForArea,
+  stateLabel,
+} from '@/constants/options';
 import { cn } from '@/lib/utils';
 
 const SPECIALTY_LABELS = Object.fromEntries(
   PROFESSIONAL_SPECIALTIES.map((item) => [item.value, item.label])
 );
 
-// Filter values: 'near' = the professional's preferred areas, '' = all areas, or a
-// specific FCT council.
+// Filter values: 'near' = the professional's preferred states, '' = all of Nigeria,
+// or one specific state.
+const REQUIRED_DOCS = CREDENTIAL_DOC_TYPES.filter((doc) => !doc.optional).map((doc) => doc.value);
+
+// A shift's state: the posting facility's state, or (for older FCT shifts) the
+// state its area council belongs to.
+function shiftState(shift) {
+  return shift.facility_profiles?.state ?? stateForArea(shift.city);
+}
+
 function Dashboard() {
   const navigate = useNavigate();
   const { userId } = useAuth();
   const { profile, loading: profileLoading, error: profileError } = useProfessionalProfile(userId);
   const { pending, refetch: refetchPending } = usePendingRatings();
+  const { credentials, loading: credentialsLoading } = useOwnCredentials();
   const [filter, setFilter] = useState('near');
 
   // 'near' and 'all' both fetch every open shift; the near/away split happens client
-  // side against the professional's preferred areas.
-  const cityParam = filter === 'near' || filter === '' ? '' : filter;
-  const { shifts, loading, error, hasMore, loadMore } = useOpenShifts({ city: cityParam });
+  // side against the professional's preferred states.
+  const stateParam = filter === 'near' || filter === '' ? '' : filter;
+  const { shifts, loading, error, hasMore, loadMore } = useOpenShifts({ state: stateParam });
 
   // No profile row yet → send them through onboarding first.
   useEffect(() => {
@@ -42,20 +59,48 @@ function Dashboard() {
     }
   }, [profileLoading, profile, profileError, navigate]);
 
-  const preferred = useMemo(() => profile?.preferred_cities ?? [], [profile]);
+  const preferred = useMemo(() => normalizeStates(profile?.preferred_cities), [profile]);
   const { near, away } = useMemo(() => {
     if (filter !== 'near') {
       return { near: shifts, away: [] };
     }
     return {
-      near: shifts.filter((shift) => preferred.includes(shift.city)),
-      away: shifts.filter((shift) => !preferred.includes(shift.city)),
+      near: shifts.filter((shift) => preferred.includes(shiftState(shift))),
+      away: shifts.filter((shift) => !preferred.includes(shiftState(shift))),
     };
   }, [filter, shifts, preferred]);
 
+  // Setup checklist for accounts still in review.
+  const uploadedDocs = new Set(
+    credentials.filter((row) => row.status !== 'rejected').map((row) => row.doc_type)
+  );
+  const docsDone = REQUIRED_DOCS.every((doc) => uploadedDocs.has(doc));
+  const setupItems = [
+    { label: 'Create your account', done: true },
+    { label: 'Tell us about you', done: Boolean(profile) },
+    {
+      label: 'Upload your licence and ID',
+      done: docsDone,
+      to: '/professional/documents',
+      hint: 'PDF or photo, up to 10 MB each.',
+    },
+    {
+      label: 'Get verified by the Locumii team',
+      done: Boolean(profile?.is_verified),
+      hint: docsDone ? 'We usually check documents within a day or two.' : 'Starts once your documents are in.',
+    },
+    {
+      label: 'Add a photo and a short bio',
+      done: Boolean(profile?.avatar_path && profile?.bio),
+      to: '/professional/profile',
+      optional: true,
+      hint: 'Hospitals are more likely to pick a profile with a face.',
+    },
+  ];
+
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] ?? 'there';
   const specialtyLabel = profile?.specialty ? SPECIALTY_LABELS[profile.specialty] : null;
-  const homeCity = preferred[0] ?? 'Abuja, FCT';
+  const homeCity = preferred[0] ? stateLabel(preferred[0]) : 'Nigeria';
 
   function renderCards(list, offset = 0) {
     return list.map((shift, index) => (
@@ -115,11 +160,16 @@ function Dashboard() {
 
       {pending.length > 0 && <RatingPromptBanner pending={pending} onRefetch={refetchPending} />}
 
-      {profile && !profile.is_verified && (
-        <NoticeBanner>
-          Your credentials are under review. You can browse shifts now — bidding unlocks once an
-          admin verifies you.
-        </NoticeBanner>
+      {profile && !profile.is_verified && !credentialsLoading && (
+        <SetupChecklist
+          title={docsDone ? "You're in review" : 'Finish setting up'}
+          subtitle={
+            docsDone
+              ? 'You can look at jobs now. You can apply once we verify you.'
+              : 'Upload your documents so we can verify you.'
+          }
+          items={setupItems}
+        />
       )}
 
       {/* Area filter chips */}
@@ -132,11 +182,11 @@ function Dashboard() {
           )}
         </FilterChip>
         <FilterChip active={filter === ''} onClick={() => setFilter('')}>
-          All areas
+          All of Nigeria
         </FilterChip>
-        {FCT_CITIES.map((city) => (
-          <FilterChip key={city} active={filter === city} onClick={() => setFilter(city)}>
-            {city}
+        {preferred.map((state) => (
+          <FilterChip key={state} active={filter === state} onClick={() => setFilter(state)}>
+            {stateLabel(state)}
           </FilterChip>
         ))}
       </div>
@@ -148,7 +198,7 @@ function Dashboard() {
         <>
           {!loading && preferred.length === 0 && (
             <NoticeBanner>
-              Set your preferred areas in{' '}
+              Choose the states you work in, in{' '}
               <Link to="/professional/availability" className="font-medium text-primary-ink underline-offset-2 hover:underline">
                 Availability
               </Link>{' '}
@@ -162,8 +212,8 @@ function Dashboard() {
                 <Navigation className="size-4 shrink-0" aria-hidden="true" />
                 <span>
                   {near.length === 0
-                    ? 'No jobs in your areas right now — showing jobs further away.'
-                    : 'More jobs further away.'}
+                    ? 'No jobs in your states right now. Showing jobs in other states.'
+                    : 'Jobs in other states.'}
                 </span>
               </div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{renderCards(away, near.length)}</div>
@@ -177,7 +227,7 @@ function Dashboard() {
         <>
           {!loading && shifts.length === 0 && (
             <EmptyState icon={SearchX}>
-              No open shifts {filter ? `in ${filter} ` : ''}right now. Check back soon.
+              No open shifts {filter ? `in ${stateLabel(filter)} ` : ''}right now. Check back soon.
             </EmptyState>
           )}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{renderCards(shifts)}</div>

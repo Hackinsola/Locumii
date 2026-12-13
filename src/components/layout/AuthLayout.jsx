@@ -51,7 +51,7 @@ function AuthLayout({ title, description, children, footer }) {
         </div>
 
         <p className="relative text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Locumii · Abuja, Nigeria
+          © {new Date().getFullYear()} Locumii · Nigeria
         </p>
       </div>
 

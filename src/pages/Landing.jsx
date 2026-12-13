@@ -406,7 +406,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Where is Locumii available?',
-    a: 'We are launching in Abuja (FCT) first, across all six area councils — AMAC, Bwari, Gwagwalada, Kuje, Kwali and Abaji — covering doctors, nurses, pharmacists and medical lab scientists. Lagos and other states follow in Phase 2.',
+    a: 'Across Nigeria. Clinics and hospitals in any of the 36 states and the FCT can post shifts, and doctors, nurses, pharmacists and medical lab scientists choose the states they work in.',
   },
 ];
 
@@ -547,7 +547,7 @@ function Landing() {
             />
             <span className="relative inline-flex size-1.5 rounded-full bg-brand-green" />
           </span>
-          Locum staffing · Abuja FCT
+          Locum staffing · Nigeria
         </Reveal>
 
         <Reveal
@@ -590,7 +590,7 @@ function Landing() {
             </Link>
           </Button>
           <p className="text-xs text-muted-foreground">
-            Free to join · Launching in Abuja, FCT first · No card required
+            Free to join · Open across Nigeria · No card required
           </p>
         </Reveal>
 
@@ -608,7 +608,7 @@ function Landing() {
           <span className="text-sm text-muted-foreground">
             {showCount
               ? `Join ${flooredCount.toLocaleString('en-NG')}+ professionals & clinics on the waitlist`
-              : 'Built for verified clinics & locums across the FCT'}
+              : 'Built for verified clinics & locums across Nigeria'}
           </span>
         </Reveal>
 
@@ -684,8 +684,7 @@ function Landing() {
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <ValueCard icon={CalendarClock} title="Post in minutes">
-                Set the role, time and pay rate; reach verified professionals across all six FCT
-                area councils.
+                Set the role, time and pay rate; reach verified professionals in your state.
               </ValueCard>
               <ValueCard icon={BadgeCheck} title="See real credentials">
                 Every bidder is admin-verified, with licences and ratings on their profile.
@@ -793,7 +792,7 @@ function Landing() {
       <section className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
         <Reveal className="overflow-hidden rounded-3xl bg-primary px-6 py-14 text-center text-primary-foreground sm:py-16">
           <h2 className="mx-auto max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">
-            Staff smarter, starting in Abuja.
+            Staff smarter, anywhere in Nigeria.
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-base text-primary-foreground/80">
             Join the professionals and facilities replacing informal locum recruitment with one
@@ -826,7 +825,7 @@ function Landing() {
             </Link>
           </div>
           <span className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Locumii · Abuja, Nigeria
+            © {new Date().getFullYear()} Locumii · Nigeria
           </span>
         </div>
       </footer>

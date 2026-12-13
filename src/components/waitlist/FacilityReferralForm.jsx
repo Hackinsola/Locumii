@@ -141,7 +141,7 @@ function FacilityReferralForm({ refereeEmail, onPositionChange }) {
         <Input
           id="city"
           name="city"
-          placeholder="e.g. Wuse 2, Abuja"
+          placeholder="e.g. Ikeja, Lagos"
           value={form.city}
           onChange={handleChange}
           aria-invalid={Boolean(errors.city)}

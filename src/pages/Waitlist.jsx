@@ -67,7 +67,7 @@ function Waitlist() {
             <p className="text-sm text-muted-foreground">
               We&rsquo;ll email{' '}
               <span className="font-medium text-foreground">{form.email.trim()}</span> the moment
-              early access opens in Abuja. No spam — just the launch.
+              your invite is ready. No spam, just the invite.
             </p>
           </div>
 
@@ -98,7 +98,7 @@ function Waitlist() {
   return (
     <AuthLayout
       title="Get early access"
-      description="Locumii is launching soon in Abuja. Join the waitlist and we'll let you know the moment it's live."
+      description="Locumii is opening across Nigeria in batches. Join the waitlist and we'll email you an invite."
       footer={
         <>
           Already have an account?{' '}

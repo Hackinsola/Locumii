@@ -16,10 +16,10 @@ function Register() {
   const { register, loading } = useAuth();
   const [form, setForm] = useState({
     role: '',
+    fullName: '',
     email: '',
     phone: '',
     password: '',
-    confirmPassword: '',
   });
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
@@ -36,7 +36,10 @@ function Register() {
   function validate() {
     const next = {};
     if (form.role !== 'professional' && form.role !== 'facility') {
-      next.role = 'Select whether you are a professional or a facility.';
+      next.role = 'Choose whether you are a professional or a hospital.';
+    }
+    if (form.fullName.trim().length < 2) {
+      next.fullName = 'Enter your full name.';
     }
     if (!EMAIL_PATTERN.test(form.email)) {
       next.email = 'Enter a valid email address.';
@@ -46,9 +49,6 @@ function Register() {
     }
     if (form.password.length < MIN_PASSWORD_LENGTH) {
       next.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
-    }
-    if (form.confirmPassword !== form.password) {
-      next.confirmPassword = 'Passwords do not match.';
     }
     return next;
   }
@@ -66,6 +66,7 @@ function Register() {
       password: form.password,
       role: form.role,
       phone: form.phone.trim(),
+      fullName: form.fullName.trim(),
     });
     if (error) {
       setSubmitError(error.message ?? 'Could not create your account. Please try again.');
@@ -77,7 +78,7 @@ function Register() {
   return (
     <AuthLayout
       title="Create your Locumii account"
-      description="Join as a healthcare professional or a facility."
+      description="Step 1 of 3 for professionals. Hospitals finish in two."
       footer={
         <>
           Already have an account?{' '}
@@ -103,10 +104,24 @@ function Register() {
                   variant={form.role === 'facility' ? 'default' : 'outline'}
                   onClick={() => selectRole('facility')}
                 >
-                  Facility
+                  Hospital / clinic
                 </Button>
               </div>
               {errors.role && <p className="text-sm text-destructive">{errors.role}</p>}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="fullName" className="text-sm font-medium text-foreground">Your full name</label>
+              <Input
+                id="fullName"
+                name="fullName"
+                autoComplete="name"
+                placeholder="As on your licence"
+                value={form.fullName}
+                onChange={handleChange}
+                aria-invalid={Boolean(errors.fullName)}
+              />
+              {errors.fullName && <p className="text-sm text-destructive">{errors.fullName}</p>}
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -147,27 +162,10 @@ function Register() {
                 autoComplete="new-password"
                 value={form.password}
                 onChange={handleChange}
+                placeholder="At least 8 characters"
                 aria-invalid={Boolean(errors.password)}
               />
               {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="confirmPassword" className="text-sm font-medium text-foreground">
-                Confirm password
-              </label>
-              <Input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                value={form.confirmPassword}
-                onChange={handleChange}
-                aria-invalid={Boolean(errors.confirmPassword)}
-              />
-              {errors.confirmPassword && (
-                <p className="text-sm text-destructive">{errors.confirmPassword}</p>
-              )}
             </div>
 
             {submitError && <p className="text-sm text-destructive">{submitError}</p>}

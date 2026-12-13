@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import PageContainer from '@/components/layout/PageContainer';
-import SelectChip from '@/components/ui/SelectChip';
 import { Input } from '@/components/ui/input';
 import { DarkHeader, LocationCard, SetupNotice, SwitchRow } from '@/features/booking/parts';
 import { isNotSetUp, normalizeSlots, tonightUntil, TRAVEL_RADII_KM, WEEK } from '@/features/booking/bookingUtils';
 import { useBookingAvailability, useMyLocation } from '@/hooks/useBooking';
 import { normalizeSchedule } from '@/utils/availability';
-import { FCT_CITIES } from '@/constants/options';
+import { normalizeStates } from '@/constants/options';
+import StatesPicker from '@/components/location/StatesPicker';
 import { PROFESSIONAL_FEE_RATE } from '@/constants/fees';
 import { calculateNet, feePercent, formatNaira, koboToNaira, nairaToKobo } from '@/utils/money';
 import { cn } from '@/lib/utils';
@@ -56,7 +56,7 @@ function Availability() {
     setSlots(normalizeSlots(profile.shift_slots));
     setRadius(profile.travel_radius_km ?? 8);
     setMinRate(profile.min_rate_naira ? String(koboToNaira(profile.min_rate_naira)) : '');
-    setAreas(profile.preferred_cities ?? []);
+    setAreas(normalizeStates(profile.preferred_cities));
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [profile]);
 
@@ -223,20 +223,8 @@ function Availability() {
       </label>
 
       <div className="flex flex-col gap-1.5">
-        <p className="text-sm font-semibold text-foreground">Preferred areas</p>
-        <div className="flex flex-wrap gap-2">
-          {FCT_CITIES.map((city) => (
-            <SelectChip
-              key={city}
-              selected={areas.includes(city)}
-              onClick={() =>
-                change(() => setAreas((prev) => (prev.includes(city) ? prev.filter((item) => item !== city) : [...prev, city])))
-              }
-            >
-              {city}
-            </SelectChip>
-          ))}
-        </div>
+        <p className="text-sm font-semibold text-foreground">States you work in</p>
+        <StatesPicker value={areas} onChange={(next) => change(() => setAreas(next))} />
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}

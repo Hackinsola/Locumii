@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { calculateNet } from '@/utils/money';
+import { selectWithFallback } from '@/lib/schemaFallback';
+import { openPaystackPopup } from '@/lib/paystack';
 
 // The current professional's earnings: released payouts (RLS scopes transactions to
 // shifts they worked), total earned, completed count, and a pending estimate (net
@@ -81,13 +83,12 @@ export function useFacilityTransactions() {
 
   const fetchTransactions = useCallback(async () => {
     try {
-      const { data, error: fetchError } = await supabase
-        .from('transactions')
-        .select(
-          'shift_id, status, gross_amount_naira, commission_naira, facility_fee_naira, net_amount_naira, released_at, created_at, shifts ( role_required, start_time )'
-        )
-        .order('created_at', { ascending: false })
-        .range(0, 19);
+      const { data, error: fetchError } = await selectWithFallback(
+        (select) =>
+          supabase.from('transactions').select(select).order('created_at', { ascending: false }).range(0, 19),
+        'shift_id, status, gross_amount_naira, commission_naira, facility_fee_naira, net_amount_naira, released_at, created_at, shifts ( role_required, start_time )',
+        'facility_fee_naira'
+      );
       if (fetchError) {
         throw fetchError;
       }
@@ -343,42 +344,103 @@ export function useOwnBankAccount() {
   return { bank, loading, error, refetch: fetchBank };
 }
 
-// Posts a shift only after a Paystack charge is verified server-side. The
-// verify-payment Edge Function checks the charge with Paystack (secret key,
-// server-side), confirms the amount equals the shift rate + the 10% facility fee,
-// and creates the
-// shift — so the shift is never created without a confirmed payment.
-// `simulate: true` asks the server to post without a charge; it only works while
-// the PAYMENTS_SIMULATE Edge secret is set (dev/testing) — otherwise the server
-// answers { simulationDisabled: true } and the caller falls back to real payment.
-export function usePostPaidShift() {
+// Posts a shift for free through the post_shift RPC (045, pay after someone
+// accepts). The server fixes the 10% facility fee at posting and, when
+// inviteSpecialty is set, tells nearby free professionals of that specialty.
+export function usePostShift() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const postPaidShift = useCallback(async ({ reference, shift, simulate = false }) => {
+  const postShift = useCallback(async ({ shift, inviteSpecialty = null }) => {
     setLoading(true);
     setError(null);
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke('verify-payment', {
-        body: { reference, shift, simulate },
+      const { data, error: rpcError } = await supabase.rpc('post_shift', {
+        p_role_required: shift.roleRequired,
+        p_start: shift.startTime,
+        p_end: shift.endTime,
+        p_pay_rate_kobo: shift.payRateKobo,
+        p_requirements: shift.requirements || null,
+        p_invite_specialty: inviteSpecialty,
       });
-      if (invokeError) {
-        throw invokeError;
+      if (rpcError) {
+        throw rpcError;
       }
-      if (data?.simulationDisabled) {
-        return { shiftId: null, simulationDisabled: true, error: null };
-      }
-      if (!data?.success) {
-        throw new Error(data?.error ?? 'Payment could not be verified.');
-      }
-      return { shiftId: data.shiftId, simulationDisabled: false, error: null };
+      return { shiftId: data?.shift_id ?? null, invited: data?.invited ?? 0, error: null };
     } catch (caught) {
       setError(caught);
-      return { shiftId: null, simulationDisabled: false, error: caught };
+      return { shiftId: null, invited: 0, error: caught };
     } finally {
       setLoading(false);
     }
   }, []);
 
-  return { postPaidShift, loading, error };
+  return { postShift, loading, error };
+}
+
+// Sends a payment to verify-payment and reads its answer. On an error the
+// function's own message (for example "refunded in full") is in the response body,
+// so it is read from there rather than shown as a generic failure.
+export async function confirmPayment(body) {
+  const { data, error } = await supabase.functions.invoke('verify-payment', { body });
+  if (error) {
+    const details = await error.context?.json?.().catch(() => null);
+    return {
+      error: new Error(details?.error ?? error.message ?? 'Payment could not be verified.'),
+      refunded: details?.refunded ?? null,
+    };
+  }
+  if (data?.simulationDisabled) {
+    return { simulationDisabled: true };
+  }
+  if (!data?.success) {
+    return { error: new Error(data?.error ?? 'Payment could not be verified.'), refunded: data?.refunded ?? null };
+  }
+  return { shiftId: data.shiftId };
+}
+
+// Accepts an application on a posted shift by paying for it. The facility pays the
+// shift rate + the fee fixed at posting; verify-payment checks the charge with
+// Paystack and only then accepts the bid (fulfil_bid_payment). Test mode first:
+// while the server's PAYMENTS_SIMULATE flag is on this books without a charge;
+// otherwise the Paystack popup opens. If the booking can no longer be made after a
+// real charge, the server refunds it and says so.
+export function usePayForBid() {
+  const email = useAuthStore((state) => state.session?.user?.email ?? null);
+  const [loading, setLoading] = useState(false);
+
+  const payForBid = useCallback(
+    ({ bidId, chargeKobo }) =>
+      new Promise((resolve) => {
+        setLoading(true);
+        const finish = (result) => {
+          setLoading(false);
+          resolve(result);
+        };
+        const confirm = (reference, simulate) => confirmPayment({ reference, bidId, simulate });
+
+        (async () => {
+          const simulated = await confirm(`SIMULATED-locumii-${crypto.randomUUID()}`, true);
+          if (!simulated.simulationDisabled) {
+            finish(simulated);
+            return;
+          }
+          const reference = `locumii-${crypto.randomUUID()}`;
+          try {
+            openPaystackPopup({
+              email,
+              amountKobo: chargeKobo,
+              reference,
+              onSuccess: async (response) => finish(await confirm(response?.reference ?? reference, false)),
+              onClose: () => finish({ cancelled: true }),
+            });
+          } catch (caught) {
+            finish({ error: caught });
+          }
+        })();
+      }),
+    [email]
+  );
+
+  return { payForBid, loading };
 }

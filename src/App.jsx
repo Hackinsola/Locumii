@@ -40,6 +40,10 @@ const ProfessionalMyShifts = lazy(() => import('@/pages/professional/MyShifts'))
 const Onboarding = lazy(() => import('@/pages/professional/Onboarding'))
 const ProfessionalProfile = lazy(() => import('@/pages/professional/ProfessionalProfile'))
 const ShiftDetail = lazy(() => import('@/pages/professional/ShiftDetail'))
+const ProfessionalRequests = lazy(() => import('@/pages/professional/Requests'))
+const FacilityNearby = lazy(() => import('@/pages/facility/Nearby'))
+const FacilityNearbyRequest = lazy(() => import('@/pages/facility/NearbyRequest'))
+const BookingPreview = lazy(() => import('@/pages/BookingPreview'))
 
 // Shown while a lazy page chunk is downloading. Minimal by design — a centered
 // spinner on the app background — so route transitions don't flash empty content.
@@ -146,6 +150,10 @@ function App() {
             </PublicOnlyRoute>
           }
         />
+
+        {/* Review page for the availability-first booking screens (example data, no
+            sign-in). Redirects home on the live domain; see BookingPreview. */}
+        <Route path="/preview/booking" element={<BookingPreview />} />
 
         {/* Auth pages — no app chrome, signed-out only. */}
         <Route
@@ -256,6 +264,30 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['professional']}>
               <ShiftDetail />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/professional/requests"
+          element={
+            <ProtectedRoute allowedRoles={['professional']}>
+              <ProfessionalRequests />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/facility/nearby"
+          element={
+            <ProtectedRoute allowedRoles={['facility']}>
+              <FacilityNearby />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/facility/nearby/:proId"
+          element={
+            <ProtectedRoute allowedRoles={['facility']}>
+              <FacilityNearbyRequest />
             </ProtectedRoute>
           }
         />

@@ -1,7 +1,7 @@
 import { CalendarDays, Clock, MapPin } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import InitialsAvatar from '@/components/ui/InitialsAvatar';
-import StatusBadge from '@/components/shifts/StatusBadge';
+import StatusBadge, { isExpiredShift } from '@/components/shifts/StatusBadge';
 import { formatShiftDate, formatTimeRange } from '@/utils/dateTime';
 import { formatNaira } from '@/utils/money';
 import { cn } from '@/lib/utils';
@@ -23,7 +23,7 @@ function FacilityShiftCard({ shift, footer, className }) {
                 {shift.city}
               </p>
             </div>
-            <StatusBadge status={shift.status} />
+            <StatusBadge status={isExpiredShift(shift) ? 'expired' : shift.status} />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">

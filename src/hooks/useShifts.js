@@ -31,7 +31,10 @@ export function useOpenShifts({ state, city, role, date, minPayKobo }) {
         let query = supabase
           .from('shifts')
           .select(state ? SHIFT_SELECT_BY_STATE : SHIFT_SELECT)
-          .eq('status', 'open');
+          .eq('status', 'open')
+          // A shift that has started can no longer be booked, so it leaves the feed
+          // straight away (the expiry job closes it within 15 minutes).
+          .gt('start_time', new Date().toISOString());
         if (state) {
           query = query.eq('facility_profiles.state', state);
         }
@@ -161,8 +164,8 @@ export function useFacilityShifts() {
             .eq('facility_id', facilityId)
             .order('start_time', { ascending: false })
             .range(0, PAGE_SIZE - 1),
-        'id, role_required, start_time, end_time, pay_rate_naira, facility_fee_naira, city, status, paystack_reference',
-        'facility_fee_naira'
+        'id, role_required, start_time, end_time, pay_rate_naira, facility_fee_naira, city, status, paystack_reference, expired_at',
+        'expired_at'
       );
       if (fetchError) {
         throw fetchError;

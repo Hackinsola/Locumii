@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import EmptyState from '@/components/ui/EmptyState';
 import FacilityShiftCard from '@/components/shifts/FacilityShiftCard';
+import { isExpiredShift } from '@/components/shifts/StatusBadge';
 import PageHeader from '@/components/layout/PageHeader';
 import PageContainer from '@/components/layout/PageContainer';
 import { useCancelShift, useFacilityShifts } from '@/hooks/useShifts';
@@ -12,12 +13,15 @@ import { formatShiftRange } from '@/utils/dateTime';
 import { cn } from '@/lib/utils';
 
 // Cancelled shifts are intentionally omitted — the rows stay in the DB (they hold
-// the payment + refund record) but are hidden from this everyday view.
+// the payment + refund record) but are hidden from this everyday view. The one
+// exception is a shift that expired unfilled (its start time passed with nobody
+// booked), which gets its own tab so the facility can see it wasn't filled.
 const STATUS_TABS = [
   { value: 'open', label: 'Open' },
   { value: 'filled', label: 'Filled' },
   { value: 'in_progress', label: 'In progress' },
   { value: 'completed', label: 'Completed' },
+  { value: 'expired', label: 'Expired' },
 ];
 
 function MyShifts() {
@@ -29,7 +33,9 @@ function MyShifts() {
   const [activeTab, setActiveTab] = useState('open');
 
   const activeLabel = STATUS_TABS.find((tab) => tab.value === activeTab)?.label ?? '';
-  const visibleShifts = shifts.filter((shift) => shift.status === activeTab);
+  const visibleShifts = shifts.filter((shift) =>
+    activeTab === 'expired' ? isExpiredShift(shift) : shift.status === activeTab
+  );
 
   async function handleConfirmCancel() {
     setCancelError(null);

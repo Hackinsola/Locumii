@@ -15,7 +15,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import InitialsAvatar from '@/components/ui/InitialsAvatar';
 import BidButton from '@/components/shifts/BidButton';
 import { useAuth } from '@/hooks/useAuth';
-import { useShiftBid, useSubmitBid } from '@/hooks/useBids';
+import { useShiftBid, useSubmitBid, useWithdrawBid } from '@/hooks/useBids';
 import { useShift } from '@/hooks/useShifts';
 import {
   useCheckInShift,
@@ -25,6 +25,7 @@ import {
 import { useShiftRating, useSubmitRating } from '@/hooks/useRatings';
 import { useReleasePayment, useShiftTransaction } from '@/hooks/usePayments';
 import RatingForm from '@/components/ratings/RatingForm';
+import ConfirmModal from '@/components/ui/ConfirmModal';
 import {
   formatLongDate,
   formatTimeRange,
@@ -103,6 +104,7 @@ function ShiftDetail() {
   const { isVerified } = useAuth();
   const { bid, refetch: refetchBid } = useShiftBid(shiftId);
   const { submitBid, loading: submitting } = useSubmitBid();
+  const { withdrawBid, loading: withdrawing } = useWithdrawBid();
   const { confirmation, refetch: refetchConfirmation } = useShiftConfirmation(shiftId);
   const { checkIn, loading: checkingIn } = useCheckInShift();
   const { confirm, loading: confirming } = useConfirmCompletion();
@@ -111,6 +113,7 @@ function ShiftDetail() {
   const { releasePayment, loading: releasing } = useReleasePayment();
   const { transaction, refetch: refetchTransaction } = useShiftTransaction(shiftId);
   const [bidError, setBidError] = useState(null);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [completionError, setCompletionError] = useState(null);
   const [payoutNote, setPayoutNote] = useState(null);
   const [ratingError, setRatingError] = useState(null);
@@ -136,6 +139,19 @@ function ShiftDetail() {
     if (submitError) {
       setBidError('Could not submit your bid. Please try again.');
       return;
+    }
+    refetchBid();
+  }
+
+  async function handleWithdrawBid() {
+    if (!bid?.id) {
+      return;
+    }
+    setBidError(null);
+    const { error: withdrawError } = await withdrawBid(bid.id);
+    setWithdrawOpen(false);
+    if (withdrawError) {
+      setBidError(withdrawError.message ?? 'Could not withdraw your bid. Please try again.');
     }
     refetchBid();
   }
@@ -296,8 +312,20 @@ function ShiftDetail() {
                 existingBidStatus={bid?.status ?? null}
                 submitting={submitting}
                 onSubmit={handleSubmitBid}
+                withdrawing={withdrawing}
+                onWithdraw={() => setWithdrawOpen(true)}
               />
               {bidError && <p className="text-sm text-destructive">{bidError}</p>}
+              <ConfirmModal
+                isOpen={withdrawOpen}
+                title="Withdraw your bid?"
+                message="The facility will no longer see your bid. You can bid again while the shift is open."
+                confirmLabel="Withdraw bid"
+                isDestructive
+                busy={withdrawing}
+                onConfirm={handleWithdrawBid}
+                onCancel={() => setWithdrawOpen(false)}
+              />
             </CardContent>
           </Card>
 

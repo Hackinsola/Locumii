@@ -219,3 +219,29 @@ export function useSubmitBid() {
 
   return { submitBid, loading, error };
 }
+
+// Withdraws the current professional's own pending bid (withdraw_bid RPC, 046).
+// The bid is removed, so they can bid on the shift again later.
+export function useWithdrawBid() {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const withdrawBid = useCallback(async (bidId) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const { error: rpcError } = await supabase.rpc('withdraw_bid', { p_bid_id: bidId });
+      if (rpcError) {
+        throw rpcError;
+      }
+      return { error: null };
+    } catch (caught) {
+      setError(caught);
+      return { error: caught };
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return { withdrawBid, loading, error };
+}

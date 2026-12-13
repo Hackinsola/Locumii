@@ -10,7 +10,25 @@ const BID_STATUS_LABELS = {
 
 // Dumb bid control. The parent (ShiftDetail) owns the data and passes state +
 // an onSubmit callback; this only decides which affordance to show.
-function BidButton({ isVerified, shiftOpen, existingBidStatus, submitting, onSubmit }) {
+function BidButton({
+  isVerified,
+  shiftOpen,
+  existingBidStatus,
+  submitting,
+  onSubmit,
+  withdrawing = false,
+  onWithdraw,
+}) {
+  if (existingBidStatus === 'pending' && onWithdraw) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium text-foreground">{BID_STATUS_LABELS.pending}</p>
+        <Button variant="outline" onClick={onWithdraw} disabled={withdrawing}>
+          {withdrawing ? 'Withdrawing…' : 'Withdraw bid'}
+        </Button>
+      </div>
+    );
+  }
   if (existingBidStatus) {
     return (
       <p className="text-sm font-medium text-foreground">

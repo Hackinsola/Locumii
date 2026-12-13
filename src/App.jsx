@@ -25,7 +25,6 @@ const AdminWaitlist = lazy(() => import('@/pages/admin/Waitlist'))
 const AdminFacilityReferrals = lazy(() => import('@/pages/admin/FacilityReferrals'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const ManageBids = lazy(() => import('@/pages/facility/ManageBids'))
-const MyShifts = lazy(() => import('@/pages/facility/MyShifts'))
 const FacilityOnboarding = lazy(() => import('@/pages/facility/Onboarding'))
 const PostShift = lazy(() => import('@/pages/facility/PostShift'))
 const FacilityProfile = lazy(() => import('@/pages/facility/FacilityProfile'))
@@ -334,9 +333,8 @@ function App() {
         <Route
           path="/facility/shifts"
           element={
-            <ProtectedRoute allowedRoles={['facility']}>
-              <MyShifts />
-            </ProtectedRoute>
+            // The jobs list now lives on the Jobs page; old links land there.
+            <Navigate to="/facility/dashboard" replace />
           }
         />
         <Route

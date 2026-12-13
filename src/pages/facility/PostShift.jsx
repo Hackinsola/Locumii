@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Banknote, MapPin, Rocket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -71,6 +71,10 @@ function PostShift() {
   // not chosen per job.
   const { profile: facilityProfile } = useOwnFacilityProfile(userId);
   const facilityCity = facilityProfile?.city ?? null;
+  // "Kuje, FCT" under the street address (the state is left off when it repeats the city).
+  const facilityPlace = [facilityCity, facilityProfile?.state]
+    .filter((part, index, parts) => part && parts.indexOf(part) === index)
+    .join(', ');
   const [form, setForm] = useState({
     roleRequired: '',
     requirements: '',
@@ -160,7 +164,7 @@ function PostShift() {
       setSubmitError(errorMessage(error, 'Could not post the job. Please try again.'));
       return;
     }
-    navigate('/facility/shifts');
+    navigate('/facility/dashboard');
   }
 
   return (
@@ -324,21 +328,30 @@ function PostShift() {
           </Card>
         </div>
 
-        {/* Location — taken from the facility profile (set at onboarding), not
-            chosen per job. */}
+        {/* Location — every job is at the facility's own (verified) address, so it
+            is not chosen per job. Show the full address and where to change it. */}
         <div className="flex flex-col gap-2">
           <SectionLabel>Location</SectionLabel>
           <Card>
-            <CardContent className="flex items-center gap-3">
-              <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <div className="min-w-0">
+            <CardContent className="flex items-start gap-3">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-foreground">
-                  {facilityCity ?? 'No location on your profile yet'}
+                  {facilityProfile?.address || facilityCity || 'No location on your profile yet'}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  Taken from your facility profile.
+                {facilityPlace && facilityProfile?.address && (
+                  <p className="text-xs text-muted-foreground">{facilityPlace}</p>
+                )}
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Jobs are posted at your facility's address.
                 </p>
               </div>
+              <Link
+                to="/facility/profile"
+                className="shrink-0 text-sm font-medium text-primary-ink underline-offset-2 hover:underline"
+              >
+                Change
+              </Link>
             </CardContent>
           </Card>
           {errors.city && <p className="text-sm text-destructive">{errors.city}</p>}

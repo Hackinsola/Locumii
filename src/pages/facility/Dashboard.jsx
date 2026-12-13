@@ -1,14 +1,13 @@
 import { useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Briefcase, Clock, MapPin, Plus, Users, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import SectionLabel from '@/components/ui/SectionLabel';
-import EmptyState from '@/components/ui/EmptyState';
 import SetupChecklist from '@/components/dashboard/SetupChecklist';
 import RatingPromptBanner from '@/components/ratings/RatingPromptBanner';
 import FacilityShiftCard from '@/components/shifts/FacilityShiftCard';
-import Reveal from '@/components/layout/Reveal';
+import FacilityJobsList from '@/components/shifts/FacilityJobsList';
 import PageContainer from '@/components/layout/PageContainer';
 import HeaderBand from '@/components/layout/HeaderBand';
 import StatTile from '@/components/ui/StatTile';
@@ -18,7 +17,8 @@ import { formatNairaCompact } from '@/utils/money';
 
 function Dashboard() {
   const navigate = useNavigate();
-  const { stats, shiftsNeedingAction, recentShifts, profile, loading } = useFacilityDashboard();
+  const { stats, shiftsNeedingAction, shifts, shiftsLoading, error, profile, loading, refetch } =
+    useFacilityDashboard();
   const { pending, refetch: refetchPending } = usePendingRatings();
 
   // No facility profile row yet → onboard first.
@@ -35,25 +35,14 @@ function Dashboard() {
         title={profile?.facility_name ?? 'Your clinic'}
         subtitle="Your posted shifts and who has applied."
         actions={
-          <>
-            <Button
-              size="sm"
-              className="bg-brand-green text-brand-primary hover:bg-brand-green/90"
-              onClick={() => navigate('/facility/post-shift')}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              Post a shift
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
-              onClick={() => navigate('/facility/shifts')}
-            >
-              <Briefcase className="size-4" aria-hidden="true" />
-              All jobs
-            </Button>
-          </>
+          <Button
+            size="sm"
+            className="bg-brand-green text-brand-primary hover:bg-brand-green/90"
+            onClick={() => navigate('/facility/post-shift')}
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            Post a shift
+          </Button>
         }
       />
 
@@ -114,29 +103,11 @@ function Dashboard() {
         </div>
       )}
 
-      {/* Active jobs */}
+      {/* All jobs, by status. This used to be a separate page (/facility/shifts),
+          which made the Jobs tab open two different pages; it now lives here. */}
       <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <SectionLabel>Active jobs</SectionLabel>
-          <Link to="/facility/shifts" className="text-sm font-medium text-primary-ink underline-offset-2 hover:underline">
-            See all
-          </Link>
-        </div>
-        {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
-        {!loading && recentShifts.length === 0 && (
-          <EmptyState icon={Briefcase}>No jobs yet. Post your first locum job to get started.</EmptyState>
-        )}
-        {recentShifts.map((shift, index) => (
-          <Reveal key={shift.id} delay={Math.min(index * 60, 240)}>
-            <button
-              type="button"
-              onClick={() => navigate(`/facility/shifts/${shift.id}/bids`)}
-              className="block w-full text-left"
-            >
-              <FacilityShiftCard shift={shift} />
-            </button>
-          </Reveal>
-        ))}
+        <SectionLabel>Your jobs</SectionLabel>
+        <FacilityJobsList shifts={shifts} loading={shiftsLoading} error={error} onChanged={refetch} />
       </div>
 
       {/* Need someone now CTA */}

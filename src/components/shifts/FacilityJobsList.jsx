@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, Plus } from 'lucide-react';
+import { Briefcase } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import EmptyState from '@/components/ui/EmptyState';
 import FacilityShiftCard from '@/components/shifts/FacilityShiftCard';
 import { isExpiredShift } from '@/components/shifts/StatusBadge';
-import PageHeader from '@/components/layout/PageHeader';
-import PageContainer from '@/components/layout/PageContainer';
-import { useCancelShift, useFacilityShifts } from '@/hooks/useShifts';
+import { useCancelShift } from '@/hooks/useShifts';
 import { formatShiftRange } from '@/utils/dateTime';
 import { cn } from '@/lib/utils';
 
@@ -24,9 +22,10 @@ const STATUS_TABS = [
   { value: 'expired', label: 'Expired' },
 ];
 
-function MyShifts() {
+// The facility's jobs, by status, with Applications + Cancel actions. Lives on the
+// facility Jobs page (pages/facility/Dashboard.jsx); the parent owns the data.
+function FacilityJobsList({ shifts, loading, error, onChanged }) {
   const navigate = useNavigate();
-  const { shifts, loading, error, refetch } = useFacilityShifts();
   const { cancelShift, loading: cancelling } = useCancelShift();
   const [pendingCancel, setPendingCancel] = useState(null);
   const [cancelError, setCancelError] = useState(null);
@@ -46,22 +45,11 @@ function MyShifts() {
       return;
     }
     setPendingCancel(null);
-    refetch();
+    onChanged?.();
   }
 
   return (
-    <PageContainer>
-      <PageHeader
-        title="Jobs"
-        subtitle="Manage applications on the jobs you’ve posted."
-        actions={
-          <Button onClick={() => navigate('/facility/post-shift')}>
-            <Plus className="size-4" aria-hidden="true" />
-            New job
-          </Button>
-        }
-      />
-
+    <div className="flex flex-col gap-3">
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
         {STATUS_TABS.map((tab) => {
           const active = activeTab === tab.value;
@@ -84,7 +72,11 @@ function MyShifts() {
       {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
       {error && <p className="text-sm text-destructive">Could not load your jobs.</p>}
       {!loading && !error && visibleShifts.length === 0 && (
-        <EmptyState icon={Briefcase}>No {activeLabel.toLowerCase()} jobs.</EmptyState>
+        <EmptyState icon={Briefcase}>
+          {shifts.length === 0
+            ? 'No jobs yet. Post your first locum job to get started.'
+            : `No ${activeLabel.toLowerCase()} jobs.`}
+        </EmptyState>
       )}
       {cancelError && <p className="text-sm text-destructive">{cancelError}</p>}
 
@@ -132,8 +124,8 @@ function MyShifts() {
         onConfirm={handleConfirmCancel}
         onCancel={() => setPendingCancel(null)}
       />
-    </PageContainer>
+    </div>
   );
 }
 
-export default MyShifts;
+export default FacilityJobsList;

@@ -98,7 +98,8 @@ export function useFacilityDashboard() {
   return {
     stats,
     shiftsNeedingAction,
-    recentShifts: shifts.slice(0, RECENT_LIMIT),
+    shifts,
+    shiftsLoading,
     profile,
     loading: shiftsLoading || txLoading || profileLoading,
     error: shiftsError,

@@ -361,11 +361,11 @@ function NearbyRequest() {
             )}
             <button
               type="button"
-              onClick={() => navigate('/facility/shifts')}
+              onClick={() => navigate('/facility/dashboard')}
               className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border-[1.5px] border-foreground text-sm font-semibold text-foreground"
             >
               <CalendarCheck className="size-4" aria-hidden="true" />
-              Open in My shifts
+              Open in Jobs
             </button>
           </div>
           <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card px-4 py-3.5">

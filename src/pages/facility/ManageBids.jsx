@@ -159,7 +159,7 @@ function ManageBids() {
     <PageContainer>
       <button
         type="button"
-        onClick={() => navigate('/facility/shifts')}
+        onClick={() => navigate('/facility/dashboard')}
         className="flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />

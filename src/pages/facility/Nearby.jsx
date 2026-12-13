@@ -229,8 +229,8 @@ function Nearby() {
       {hasPaid && (
         <p className="text-xs text-muted-foreground">
           Secured bookings move to{' '}
-          <Link to="/facility/shifts" className="font-semibold text-primary-ink">
-            My shifts
+          <Link to="/facility/dashboard" className="font-semibold text-primary-ink">
+            Jobs
           </Link>
           .
         </p>

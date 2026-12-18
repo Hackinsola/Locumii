@@ -820,6 +820,10 @@ function Landing() {
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6">
           <Logo />
           <div className="flex items-center gap-5 text-sm text-muted-foreground">
+            {/* Plain <a>: /blog is static HTML outside the SPA (scripts/build-blog.mjs). */}
+            <a href="/blog" className="hover:text-foreground">
+              Journal
+            </a>
             <Link to="/waitlist" className="hover:text-foreground">
               Join the waitlist
             </Link>

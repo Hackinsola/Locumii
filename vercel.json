@@ -1,9 +1,33 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/blog", "destination": "/blog/index.html" },
-    { "source": "/blog/rss.xml", "destination": "/blog/rss.xml" },
-    { "source": "/blog/:slug", "destination": "/blog/:slug/index.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/blog",
+      "destination": "/blog/index.html"
+    },
+    {
+      "source": "/blog/rss.xml",
+      "destination": "/blog/rss.xml"
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "/blog/:slug/index.html"
+    },
+    {
+      "source": "/locum-doctors/:city",
+      "destination": "/locum-doctors/:city/index.html"
+    },
+    {
+      "source": "/hire-a-locum-doctor/:city",
+      "destination": "/hire-a-locum-doctor/:city/index.html"
+    },
+    {
+      "source": "/tools/locum-pay-calculator",
+      "destination": "/tools/locum-pay-calculator/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }

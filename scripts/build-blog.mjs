@@ -6,6 +6,10 @@
 // meta description, canonical URL, Open Graph tags and BlogPosting structured data.
 // The script also adds every article to dist/sitemap.xml.
 //
+// It also builds landing pages from content/pages/*.md (front matter "path", for
+// example /locum-doctors/abuja), with FAQPage data from their "Questions people ask"
+// section, and a ":::calculator" block for the shift pay calculator.
+//
 // Source: content/blog/*.md — a small front-matter block, then Markdown.
 // Uses Node built-ins only (no new dependencies).
 //
@@ -17,11 +21,43 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CONTENT_DIR = path.join(ROOT, 'content', 'blog')
+const PAGES_DIR = path.join(ROOT, 'content', 'pages')
 const DIST = path.resolve(ROOT, process.argv[2] || 'dist')
 const SITE = 'https://www.locumii.com'
 const BLOG_TITLE = 'Locumii Journal: locum work in Nigeria, explained'
 const BLOG_DESCRIPTION =
   'Plain answers for Nigerian doctors, nurses and clinic owners on locum shifts: rates, rules, contracts and getting paid.'
+
+// Shift pay calculator: plain HTML that works as a form, plus a small script that
+// updates the totals as you type. No tracking, nothing is sent anywhere.
+const CALCULATOR = `<form class="calc" id="calc" onsubmit="return false" aria-label="Locum shift pay calculator">
+<label>Hourly rate (naira)<input type="number" id="c-rate" min="0" step="100" value="3000" inputmode="numeric" /></label>
+<label>Hours per shift<input type="number" id="c-hours" min="1" max="24" step="1" value="12" inputmode="numeric" /></label>
+<label>Shifts per month<input type="number" id="c-shifts" min="0" max="31" step="1" value="8" inputmode="numeric" /></label>
+<label>Transport per shift (naira)<input type="number" id="c-transport" min="0" step="500" value="0" inputmode="numeric" /></label>
+<div class="calc-out" aria-live="polite">
+<div><span>One shift</span><strong id="c-shift">36,000 naira</strong></div>
+<div><span>A month, after transport</span><strong id="c-month">288,000 naira</strong></div>
+<div><span>Hours a week, on average</span><strong id="c-week">22 hours</strong></div>
+</div>
+<p class="calc-note" id="c-warn" hidden>That is more than 48 hours a week on average, the limit in the 2026 federal framework.</p>
+</form>
+<script>
+(function(){
+  var f=function(id){return document.getElementById(id)};
+  var n=function(v){v=parseFloat(v);return isFinite(v)&&v>0?v:0};
+  var naira=function(v){return Math.round(v).toLocaleString('en-NG')+' naira'};
+  function run(){
+    var rate=n(f('c-rate').value),hours=n(f('c-hours').value),shifts=n(f('c-shifts').value),transport=n(f('c-transport').value);
+    var shift=rate*hours,month=(shift-transport)*shifts,week=hours*shifts*12/52;
+    f('c-shift').textContent=naira(shift);
+    f('c-month').textContent=naira(month);
+    f('c-week').textContent=Math.round(week)+' hours';
+    f('c-warn').hidden=week<=48;
+  }
+  f('calc').addEventListener('input',run);run();
+})();
+</script>`
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -60,10 +96,12 @@ function parseFile(file) {
     if (/^".*"$/.test(value)) value = value.slice(1, -1)
     meta[key] = value
   }
-  for (const key of ['title', 'description', 'slug', 'date']) {
+  const required = meta.path ? ['title', 'description', 'path', 'date'] : ['title', 'description', 'slug', 'date']
+  for (const key of required) {
     if (!meta[key]) throw new Error(`${file}: front matter needs "${key}"`)
   }
-  if (!/^[a-z0-9-]+$/.test(meta.slug)) throw new Error(`${file}: bad slug "${meta.slug}"`)
+  if (meta.slug && !/^[a-z0-9-]+$/.test(meta.slug)) throw new Error(`${file}: bad slug "${meta.slug}"`)
+  if (meta.path && !/^(\/[a-z0-9-]+)+$/.test(meta.path)) throw new Error(`${file}: bad path "${meta.path}"`)
   if (meta.draft === 'true') return null
   return { ...meta, body: match[2] }
 }
@@ -115,6 +153,12 @@ function markdown(src) {
       continue
     }
 
+    if (line.trim() === ':::calculator') {
+      i++
+      html.push(CALCULATOR)
+      continue
+    }
+
     if (/^>\s?/.test(line)) {
       const inner = []
       while (i < lines.length && /^>\s?/.test(lines[i])) inner.push(lines[i++].replace(/^>\s?/, ''))
@@ -141,7 +185,7 @@ function markdown(src) {
     while (
       i < lines.length && lines[i].trim() &&
       !/^(#{2,3})\s/.test(lines[i]) && !/^>\s?/.test(lines[i]) &&
-      !/^-\s+/.test(lines[i]) && !/^\d+\.\s+/.test(lines[i]) && lines[i].trim() !== ':::cta'
+      !/^-\s+/.test(lines[i]) && !/^\d+\.\s+/.test(lines[i]) && !lines[i].trim().startsWith(':::')
     ) para.push(lines[i++].trim())
     html.push(`<p>${inline(para.join(' '))}</p>`)
   }
@@ -203,6 +247,16 @@ blockquote{margin:24px 0;padding:4px 20px;border-left:4px solid var(--green);bac
 footer{border-top:1px solid var(--line);margin-top:56px;padding:28px 0;font-size:14px;color:var(--muted)}
 footer .wrap{max-width:1040px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 footer a{color:var(--muted)}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;background:var(--soft);border-radius:16px;padding:22px;margin:28px 0}
+.calc label{display:flex;flex-direction:column;font-size:15px;font-weight:600;gap:6px}
+.calc input{font:inherit;font-size:18px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.calc-out{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px}
+.calc-out div{background:#fff;border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.calc-out span{display:block;font-size:13px;color:var(--muted)}
+.calc-out strong{font-size:20px}
+.calc-note{grid-column:1/-1;margin:0;font-size:15px;color:#9a3412}
+.links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:15px;margin:8px 0 0}
+@media (max-width:560px){.calc{grid-template-columns:1fr}.calc-out{grid-template-columns:1fr}}
 @media (max-width:560px){body{font-size:17px}.nav .hide-sm{display:none}}
 `
 
@@ -246,7 +300,8 @@ ${head}
 <nav class="nav"><a href="/blog">Journal</a><a class="hide-sm" href="/">How Locumii works</a><a class="btn" href="/waitlist">Join Locumii</a></nav>
 </div></header>
 ${body}
-<footer><div class="wrap"><span>© ${new Date().getFullYear()} Locumii · Nigeria</span><span><a href="/">Home</a> · <a href="/blog">Journal</a> · <a href="/waitlist">Join the waitlist</a></span></div></footer>
+<footer><div class="wrap"><span>© ${new Date().getFullYear()} Locumii · Nigeria</span><span><a href="/">Home</a> · <a href="/blog">Journal</a> · <a href="/tools/locum-pay-calculator">Pay calculator</a> · <a href="/waitlist">Join the waitlist</a></span>
+<span class="links">Locum doctors in <a href="/locum-doctors/abuja">Abuja</a> · <a href="/locum-doctors/lagos">Lagos</a> · Hire a locum doctor in <a href="/hire-a-locum-doctor/abuja">Abuja</a> · <a href="/hire-a-locum-doctor/lagos">Lagos</a></span></div></footer>
 </body>
 </html>
 `
@@ -370,6 +425,71 @@ function indexPage(posts) {
   })
 }
 
+// A landing page answers one search in one city ("locum doctor Abuja"). Its
+// "Questions people ask" section (### question, then the answer) also becomes FAQPage data.
+function faqItems(body) {
+  const part = body.split(/^## Questions people ask\s*$/m)[1]
+  if (!part) return []
+  const section = part.split(/^## /m)[0]
+  return section.split(/^### /m).slice(1).map((block) => {
+    const [q, ...rest] = block.split('\n')
+    const answer = rest.join(' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*?/g, '').replace(/\s+/g, ' ').trim()
+    return { q: q.trim(), a: answer }
+  }).filter((x) => x.q && x.a)
+}
+
+function landingPage(page) {
+  const url = `${SITE}${page.path}`
+  const { html } = markdown(page.body)
+  const updated = page.updated || page.date
+  const crumbs = (page.crumbs || '').split('|').map((c) => c.trim()).filter(Boolean)
+  const faq = faqItems(page.body)
+  const structured = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: page.title,
+      description: page.description,
+      url,
+      inLanguage: 'en-NG',
+      dateModified: updated,
+      ...(page.author ? { author: { '@type': 'Person', name: page.author, ...(page.authorRole ? { jobTitle: page.authorRole } : {}) } } : {}),
+      publisher: { '@type': 'Organization', name: 'Locumii', url: `${SITE}/` },
+      ...(page.city ? { about: { '@type': 'City', name: page.city, containedInPlace: { '@type': 'Country', name: 'Nigeria' } } } : {}),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+        ...crumbs.map((name, i) => ({ '@type': 'ListItem', position: i + 2, name, ...(i === crumbs.length - 1 ? { item: url } : {}) })),
+      ],
+    },
+    ...(faq.length ? [{
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    }] : []),
+  ]
+  const body = `<main class="wrap">
+<div class="crumbs"><a href="/">Home</a>${crumbs.map((c) => ` › ${escapeHtml(c)}`).join('')}</div>
+<article>
+<h1>${escapeHtml(page.title)}</h1>
+${page.lede ? `<p class="lede">${inline(page.lede)}</p>` : ''}
+<div class="byline">${page.author ? `By <strong>${escapeHtml(page.author)}</strong>${page.authorRole ? `, ${escapeHtml(page.authorRole)}` : ''} · ` : ''}Updated <time datetime="${updated}">${formatDate(updated)}</time></div>
+${html}
+</article>
+</main>`
+  return shell({
+    title: page.seoTitle || `${page.title} | Locumii`,
+    description: page.description,
+    canonical: url,
+    ogType: 'website',
+    head: `<script type="application/ld+json">${jsonLd(structured)}</script>`,
+    body,
+  })
+}
+
 function rss(posts) {
   const items = posts.map((p) => `<item><title>${escapeHtml(p.title)}</title><link>${SITE}/blog/${p.slug}</link><guid>${SITE}/blog/${p.slug}</guid><pubDate>${new Date(`${p.date}T08:00:00+01:00`).toUTCString()}</pubDate><description>${escapeHtml(p.description)}</description></item>`).join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -379,7 +499,7 @@ ${items}
 `
 }
 
-function updateSitemap(posts) {
+function updateSitemap(posts, pages = []) {
   const file = path.join(DIST, 'sitemap.xml')
   if (!existsSync(file)) throw new Error('dist/sitemap.xml not found; run vite build first')
   const latest = posts.reduce((max, p) => ((p.updated || p.date) > max ? (p.updated || p.date) : max), '')
@@ -387,9 +507,13 @@ function updateSitemap(posts) {
     `  <url>\n    <loc>${SITE}/blog</loc>\n    <lastmod>${latest}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
     ...posts.map((p) => `  <url>\n    <loc>${SITE}/blog/${p.slug}</loc>\n    <lastmod>${p.updated || p.date}</lastmod>\n    <priority>0.7</priority>\n  </url>`),
   ].join('\n')
-  const xml = readFileSync(file, 'utf8')
-  if (xml.includes(`${SITE}/blog<`)) return
-  writeFileSync(file, xml.replace('</urlset>', `${entries}\n</urlset>`))
+  let xml = readFileSync(file, 'utf8')
+  if (!xml.includes(`${SITE}/blog<`)) xml = xml.replace('</urlset>', `${entries}\n</urlset>`)
+  const pageEntries = pages
+    .filter((p) => !xml.includes(`<loc>${SITE}${p.path}</loc>`))
+    .map((p) => `  <url>\n    <loc>${SITE}${p.path}</loc>\n    <lastmod>${p.updated || p.date}</lastmod>\n    <priority>0.8</priority>\n  </url>`)
+  if (pageEntries.length) xml = xml.replace('</urlset>', `${pageEntries.join('\n')}\n</urlset>`)
+  writeFileSync(file, xml)
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────────
@@ -416,8 +540,20 @@ function main() {
     mkdirSync(dir, { recursive: true })
     writeFileSync(path.join(dir, 'index.html'), articlePage(post, posts))
   }
-  updateSitemap(posts)
-  console.log(`blog: ${posts.length} article(s) written to ${path.relative(ROOT, DIST)}/blog`)
+  const pages = existsSync(PAGES_DIR)
+    ? readdirSync(PAGES_DIR).filter((f) => f.endsWith('.md')).map((f) => parseFile(path.join(PAGES_DIR, f))).filter(Boolean)
+    : []
+  const paths = new Set()
+  for (const page of pages) {
+    if (paths.has(page.path)) throw new Error(`duplicate page path ${page.path}`)
+    paths.add(page.path)
+    const dir = path.join(DIST, ...page.path.split('/').filter(Boolean))
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(path.join(dir, 'index.html'), landingPage(page))
+  }
+
+  updateSitemap(posts, pages)
+  console.log(`blog: ${posts.length} article(s) and ${pages.length} page(s) written to ${path.relative(ROOT, DIST)}`)
 }
 
 main()

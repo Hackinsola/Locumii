@@ -4,6 +4,7 @@ seoTitle: Locum Doctor Pay in Nigeria (2026): Hourly Rates in Lagos and Abuja | 
 description: In most places, a locum doctor in Nigeria earns 3,000 naira an hour. Advertised rates from Lagos and Abuja, how to work out a shift, and how to quote yours.
 slug: locum-doctor-pay-nigeria
 date: 2026-12-18
+updated: 2026-12-20
 author: Abdulhafiz
 authorRole: Doctor and founder of Locumii
 keywords: locum doctor pay Nigeria, locum rate per hour Nigeria, locum doctor salary Lagos, locum doctor Abuja pay, how much do locum doctors earn
@@ -11,7 +12,7 @@ lede: In most places, a locum doctor in Nigeria earns 3,000 naira an hour. Here 
 ---
 I am a doctor, and I now run a marketplace for locum shifts. The rate I see most often is **3,000 naira an hour**. Some clinics pay less, some pay more, and almost nobody writes it down until you ask.
 
-This page puts the numbers in one place so you can price a shift before the clinic calls.
+This page puts the numbers in one place so you can price a shift before the clinic calls. To run your own numbers, use the [locum shift pay calculator](/tools/locum-pay-calculator).
 
 ## The quick answer
 
@@ -23,8 +24,8 @@ This page puts the numbers in one place so you can price a shift before the clin
 
 Public adverts with a clear locum rate are rare. These are the ones we found, with their dates:
 
-- **EHA Clinics, Lagos:** 2,000 naira an hour for a part time locum doctor, posted October 2024.
-- **EHA Clinics, Abuja:** 1,500 naira an hour for a locum doctor, posted May 2024.
+- **EHA Clinics, Lagos:** 2,500 naira an hour for a part time locum doctor, posted July 2025. The same clinic advertised 2,000 naira an hour in October 2024.
+- **EHA Clinics, Abuja:** 1,500 naira an hour for a locum doctor, posted March 2025, the same rate it advertised in May 2024.
 
 Both adverts asked for at least two years post NYSC, a current MDCN licence, and BLS and ACLS. They are more than a year old, so treat them as a floor, not today's going rate.
 
@@ -62,11 +63,11 @@ On Locumii, the rate is on the shift before you accept it, and the clinic pays w
 
 ### How much does a locum doctor earn per hour in Lagos?
 
-In most places, 3,000 naira an hour. An EHA Clinics advert for a Lagos locum doctor offered 2,000 naira an hour in October 2024.
+In most places, 3,000 naira an hour. An EHA Clinics advert for a Lagos locum doctor offered 2,500 naira an hour in July 2025. More in [locum doctor jobs in Lagos](/locum-doctors/lagos).
 
 ### How much does a locum doctor earn per hour in Abuja?
 
-In most places, including Abuja, 3,000 naira an hour. An EHA Clinics advert for an Abuja locum doctor offered 1,500 naira an hour in May 2024.
+In most places, including Abuja, 3,000 naira an hour. An EHA Clinics advert for an Abuja locum doctor offered 1,500 naira an hour in March 2025. More in [locum doctor jobs in Abuja](/locum-doctors/abuja).
 
 ### Are locum doctors paid per hour, per shift or per month?
 
@@ -78,7 +79,9 @@ At 3,000 naira an hour, 36,000 naira. Agree whether handover time is paid.
 
 ## Sources
 
+- [Locum Doctor, Lagos, EHA Clinics](https://www.myjobmag.com/job/locum-doctor-lagos-eha-clinics-1), MyJobMag, posted 31 July 2025.
 - [Locum Doctor, Lagos, EHA Clinics](https://www.myjobmag.com/job/locum-doctor-lagos-eha-clinics), MyJobMag, posted 21 October 2024.
+- [Locum Doctor, Abuja, EHA Clinics](https://www.myjobmag.com/job/locum-doctor-abuja-eha-clinics-2), MyJobMag, posted 4 March 2025.
 - [Locum Doctor, Abuja, EHA Clinics](https://www.myjobmag.com/job/locum-doctor-abuja-eha-clinics), MyJobMag, posted 28 May 2024.
 - [What is the average General Practitioner salary in Nigeria?](https://www.profolio.ng/general-practitioner/salary-guide), Profolio, 2026.
 - Chinedu Moghalu, [Understanding Nigeria's new policy on working hours and locum employment](https://www.premiumtimesng.com/opinion/905348-understanding-nigerias-new-policy-on-working-hours-and-locum-employment-by-chinedu-moghalu.html), Premium Times, 25 August 2026.

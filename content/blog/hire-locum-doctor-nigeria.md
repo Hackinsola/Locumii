@@ -17,7 +17,7 @@ That works until the night nobody picks up. Here is how to set things up so you 
 
 Doctors are leaving. The Nigerian Association of Resident Doctors says 18,949 doctors left Nigeria in 20 years, 3,974 of them in 2024, as reported by Nairametrics in May 2025.
 
-The ones who stay are spread unevenly. MDCN figures from 2022 put 7,385 doctors in Lagos and 4,453 in the FCT, the two highest in the country. Even there, clinics feel it. The medical director of a private clinic in Abuja told Nairametrics: "We've had to merge night and weekend shifts because we simply don't have enough doctors."
+The ones who stay are spread unevenly. MDCN figures from 2022 put [7,385 doctors in Lagos](/hire-a-locum-doctor/lagos) and 4,453 in the FCT, the two highest in the country. Even there, clinics feel it. The medical director of [a private clinic in Abuja](/hire-a-locum-doctor/abuja) told Nairametrics: "We've had to merge night and weekend shifts because we simply don't have enough doctors."
 
 ## Where clinics find locum doctors
 

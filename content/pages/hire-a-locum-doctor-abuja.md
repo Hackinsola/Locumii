@@ -23,7 +23,7 @@ Clinics that pay on the day, or within the week, get first pick of doctors next 
 
 ## Why cover is hard to find in Abuja
 
-MDCN figures from 2022 put 4,453 doctors in the FCT, second only to Lagos. Even so, the medical director of a private clinic in Abuja told Nairametrics in May 2025: "We've had to merge night and weekend shifts because we simply don't have enough doctors."
+MDCN figures from 2022 put 4,453 doctors in the FCT, [second only to Lagos](/hire-a-locum-doctor/lagos). Even so, the medical director of a private clinic in Abuja told Nairametrics in May 2025: "We've had to merge night and weekend shifts because we simply don't have enough doctors."
 
 Public hospitals compete for the same doctors. The FCT has about 14 general hospitals, and the federal hospitals in the city, such as National Hospital Abuja and the University of Abuja Teaching Hospital, now work to the 48 hour week in the 2026 federal framework.
 

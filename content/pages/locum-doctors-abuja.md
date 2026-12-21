@@ -23,7 +23,7 @@ Rates are rarely written in adverts, so ask before you agree. To see what a mont
 
 ## Where the shifts are
 
-**Private clinics and hospitals.** Many locum shifts in Abuja are with private facilities that need cover for nights, weekends and doctors on leave. They find doctors through colleagues, WhatsApp groups and job boards.
+**Private clinics and hospitals.** Many locum shifts in Abuja are with [private facilities that need cover](/hire-a-locum-doctor/abuja) for nights, weekends and doctors on leave. They find doctors through colleagues, WhatsApp groups and job boards.
 
 **FCT general hospitals.** The FCT has about 14 general hospitals across its six area councils, overseen by the FCT health secretariat. In January 2025, Daily Trust reported that locum staff in these hospitals were laid off in October 2024, that only about 45 percent were taken back, and that some were owed about five months of pay.
 

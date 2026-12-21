@@ -31,7 +31,7 @@ But it was issued as a circular, and it applies first to **federal tertiary inst
 
 At its 67th meeting in Lafia in November 2026, the draft communique of the National Council on Health proposed nationwide adoption of policies on work hour regulation for health workers. The Council approved 22 memoranda at that meeting, but the report does not say whether this was one of them. Until the final communique says so, treat the 48 hour limit as a federal hospital rule and not yet a national one.
 
-So if you do locum shifts in a private clinic in Lagos or Abuja, these limits are not yet binding on that clinic. They are still the clearest written standard the country has, and you can use them.
+So if you do locum shifts in a private clinic in [Lagos](/locum-doctors/lagos) or [Abuja](/locum-doctors/abuja), these limits are not yet binding on that clinic. They are still the clearest written standard the country has, and you can use them.
 
 ## Working hours: the numbers
 

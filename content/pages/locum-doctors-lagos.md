@@ -23,7 +23,7 @@ In Lagos, transport can take a real share of a shift's pay. Put your fare into t
 
 ## Where the shifts are
 
-**Private clinics and hospitals.** Much of the locum work in Lagos is with private facilities covering nights, weekends and leave. MDCN figures from 2022 put 7,385 doctors in Lagos, the most of any state, yet private hospitals still report a shortage.
+**Private clinics and hospitals.** Much of the locum work in Lagos is with [private facilities covering nights](/hire-a-locum-doctor/lagos), weekends and leave. MDCN figures from 2022 put 7,385 doctors in Lagos, the most of any state, yet private hospitals still report a shortage.
 
 **Federal hospitals.** Lagos has five federal tertiary institutions: Lagos University Teaching Hospital, Federal Medical Centre Ebute Metta, Federal Medical Centre Epe, the Federal Neuropsychiatric Hospital in Yaba and the National Orthopaedic Hospital in Igbobi. These are the hospitals the 2026 federal framework on working hours and locum contracts covers first.
 

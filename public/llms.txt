@@ -1,0 +1,17 @@
+# Locumii
+
+> Locumii is a marketplace in Nigeria that connects healthcare professionals (doctors, nurses, pharmacists and lab scientists) with clinics and hospitals that need shift cover. Shifts show the hours and rate before a professional accepts, credentials are checked, and the facility pays when it accepts a professional.
+
+## Guides for doctors
+- [How much do locum doctors earn in Nigeria?](https://www.locumii.com/blog/locum-doctor-pay-nigeria): rates for 2026, in most places 3,000 naira an hour
+- [Locum doctor jobs in Abuja](https://www.locumii.com/locum-doctors/abuja): rates, hospitals and what to agree before a shift
+- [Locum doctor jobs in Lagos](https://www.locumii.com/locum-doctors/lagos): rates, hospitals and what to agree before a shift
+- [Locum shift pay calculator](https://www.locumii.com/tools/locum-pay-calculator): what a shift and a month pay after transport
+
+## Guides for clinics
+- [How to find a locum doctor for your clinic in Nigeria](https://www.locumii.com/blog/hire-locum-doctor-nigeria): a checklist
+- [Hire a locum doctor in Abuja](https://www.locumii.com/hire-a-locum-doctor/abuja): what to pay and what to check
+- [Hire a locum doctor in Lagos](https://www.locumii.com/hire-a-locum-doctor/lagos): what to pay and what to check
+
+## Rules
+- [Nigeria's new locum rules](https://www.locumii.com/blog/nigeria-locum-rules-2026): the 2026 federal framework on working hours and locum contracts
